@@ -30,6 +30,7 @@ VI_LONG_PROMPT = ("Hãy viết một bài báo tiếng Việt khoảng {words} t
 LONG_TARGET = CONFIG["long_text"]["target_words"]
 LONG_MIN = CONFIG["long_text"]["min_human_words"]
 LONG_MAX = CONFIG["max_words"]
+EN_LONG_SUFFIX = " Write the story in about {words} words."
 OOD_MAX = CONFIG["ood_max_words"]        # external sets are ~200-word news; kept at their natural length
 
 
@@ -140,6 +141,9 @@ def build_stories(n):
         if n_words(story) < LONG_MIN:
             continue
         prompt = clean_text(ex["instruction"] + (" " + ex["input"] if ex["input"] else ""))
+        # The dataset's instructions give no length; without one, Qwen stops at ~250-330 words while the human
+        # stories are 400-600, so length alone would separate the classes. Ask for the same target as vi_long.
+        prompt += EN_LONG_SUFFIX.format(words=LONG_TARGET)
         rows.append(dict(id=f"story-{i}", group=f"story-{i}", lang="en", task="long",
                          source="RUCAIBox-Story-Generation-Alpaca", prompt=prompt,
                          human_text=truncate_words(story, LONG_MAX)))

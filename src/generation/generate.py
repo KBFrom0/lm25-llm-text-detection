@@ -22,7 +22,7 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer, LogitsProcessorList
 
 from src.data.prepare_data import truncate_words
-from src.utils import CONFIG, DATA, get_device, load_watermark, read_jsonl, set_seed
+from src.utils import CONFIG, DATA, get_device, load_watermark, read_jsonl, repair_jsonl_tail, set_seed
 DATASETS = ["vi_short", "vi_long", "en_short", "en_long"]
 
 # a "Title: ..." line is dropped entirely; a "Summary: <content>" label is dropped but its content kept
@@ -53,6 +53,7 @@ def build_inputs(tok, prompts):
 
 
 def load_done(path: Path):
+    repair_jsonl_tail(path)
     if not path.exists():
         return set()
     return {(r["id"], r["watermark"]) for r in read_jsonl(path)}

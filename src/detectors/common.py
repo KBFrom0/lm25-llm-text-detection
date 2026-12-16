@@ -5,7 +5,7 @@ Scores are stored with the convention  higher score => more likely machine / wat
 """
 import json
 
-from src.utils import DATA, OUTPUTS, read_jsonl
+from src.utils import DATA, OUTPUTS, read_jsonl, repair_jsonl_tail
 
 
 def load_rows(gen_tag, ds, splits=("dev", "test"), defense="none", where=None):
@@ -48,6 +48,7 @@ class ScoreWriter:
     def __init__(self, gen_tag, ds, detector, defense="none"):
         self.path = score_path(gen_tag, ds, detector, defense)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        repair_jsonl_tail(self.path)
         self.done = set(load_scores(gen_tag, ds, detector, defense))
         self.f = open(self.path, "a", encoding="utf-8")
         self.reuse = {}
