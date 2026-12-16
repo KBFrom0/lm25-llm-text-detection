@@ -1,5 +1,5 @@
 {
-  "_note": "Shared sampling settings for ALL variants, so the watermark is the only difference between plain and watermarked text.",
+  "_note": "Shared sampling settings for ALL variants, so the watermark is the only difference between plain and watermarked text. v2 (Dec 2026): long texts follow the paper (>450 words).",
   "sampling": {
     "do_sample": true,
     "temperature": 0.7,
@@ -7,8 +7,28 @@
     "top_k": 0,
     "repetition_penalty": 1.05
   },
-  "max_new_tokens": {"short": 96, "long": 448},
-  "max_words": 220,
-  "watermarks": ["none", "KGW", "Unbiased", "EWD", "SWEET"],
+  "max_new_tokens": {
+    "short": 96,
+    "long": 1024
+  },
+  "max_words": 600,
+  "long_text": {
+    "_note": "prompt target, minimum human length kept, and cap (= max_words) for the long datasets",
+    "target_words": 500,
+    "min_human_words": 400
+  },
+  "ood_max_words": 220,
+  "detection": {
+    "_note": "zero-shot observer/performer pair used as the main Binoculars/Fast-DetectGPT (see src/utils.py ZS_PAIRS); max tokens scored per text",
+    "zs_primary": "gemma-2-2b",
+    "zs_max_len": 1024
+  },
+  "watermarks": [
+    "none",
+    "KGW",
+    "Unbiased",
+    "EWD",
+    "SWEET"
+  ],
   "seed": 42
 }

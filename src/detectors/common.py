@@ -51,7 +51,7 @@ class ScoreWriter:
         self.done = set(load_scores(gen_tag, ds, detector, defense))
         self.f = open(self.path, "a", encoding="utf-8")
         self.reuse = {}
-        if defense != "none" and gen_tag != "ood":
+        if defense != "none" and not gen_tag.startswith("ood"):
             base = load_scores(gen_tag, ds, detector, "none")
             if base:
                 orig = {r["uid"]: r["text"] for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl")}

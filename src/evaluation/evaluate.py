@@ -20,7 +20,7 @@ import pandas as pd
 
 from src.detectors.common import load_scores
 from src.evaluation.metrics import binary_report, youden_threshold
-from src.utils import DATA, OUTPUTS, read_jsonl
+from src.utils import DATA, OUTPUTS, ood_tag, read_jsonl
 
 WM_THRESHOLDS = {"KGW": 4.0, "EWD": 4.0, "SWEET": 4.0, "Unbiased": -math.log(5e-4)}
 DATASETS = ["vi_short", "vi_long", "en_short", "en_long"]
@@ -95,18 +95,27 @@ def main():
             thresholds[(ds, det, defense)] = thr
         rows += [dict(gen=gen_tag, dataset=ds, detector=det, defense=defense, **r) for r in res]
     out = pd.DataFrame(rows)
+    # leave-one-attack-out detectors ("<name>@<attack>", see src/detectors/fusion.py): keep each model's rows for
+    # its own held-out attack and report them under "<name>"; the clean rows are only that model's baseline
+    if len(out) and out.detector.str.contains("@").any():
+        held = out.detector.str.contains("@")
+        loao = out[held].copy()
+        base, attack = loao.detector.str.split("@", n=1).str[0], loao.detector.str.split("@", n=1).str[1]
+        loao = loao[loao.attack == attack].assign(detector=base[loao.attack == attack])
+        out = pd.concat([out[~held], loao], ignore_index=True)
     path = OUTPUTS / "tables" / f"results_{gen_tag}.csv"
     out.to_csv(path, index=False)
     print(f"{len(out)} result rows -> {path}")
 
-    # OOD: thresholds transferred from the in-domain long Vietnamese dev split (similar ~200-word texts)
+    # OOD: thresholds transferred from the in-domain long Vietnamese dev split. Since v2 the long texts are
+    # ~500 words while the external sets are ~200, so OOD accuracy depends on this transfer: prefer AUROC.
     ood_rows = []
-    for ds, det, defense in score_files("ood"):
+    for ds, det, defense in score_files(ood_tag(gen_tag)):
         thr = thresholds.get(("vi_long", det, defense))
         if thr is None:
             continue
         meta = pd.DataFrame(read_jsonl(DATA / "processed" / f"{ds}.jsonl"))
-        scores = load_scores("ood", ds, det, defense)
+        scores = load_scores(ood_tag(gen_tag), ds, det, defense)
         meta = meta[meta.id.isin(scores)]
         y = (meta.label == "machine").astype(int).values
         ood_rows.append(dict(train_gen=gen_tag, dataset=ds, detector=det, defense=defense,

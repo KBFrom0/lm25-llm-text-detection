@@ -27,7 +27,7 @@ from tqdm import tqdm
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
 
 from src.detectors.common import ScoreWriter, load_ood_rows, load_rows
-from src.utils import OUTPUTS, get_device, set_seed
+from src.utils import OUTPUTS, get_device, ood_tag, set_seed
 
 DATASETS = {"vi": ["vi_short", "vi_long"], "en": ["en_short", "en_long"]}
 OOD = ["ood_sailor", "ood_gemma", "ood_iccies"]
@@ -192,7 +192,7 @@ def main():
         for defense in args.eval_defenses:
             jobs = [(gen_tag, ds, load_rows(gen_tag, ds, ("dev", "test"), defense)) for ds in DATASETS[args.lang]]
             if args.lang == "vi":
-                jobs += [("ood", ds, load_ood_rows(ds, defense)) for ds in OOD]
+                jobs += [(ood_tag(gen_tag), ds, load_ood_rows(ds, defense)) for ds in OOD]
             for tag, ds, rows in jobs:
                 yield defense, tag, ds, rows
 

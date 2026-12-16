@@ -22,9 +22,7 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer, LogitsProcessorList
 
 from src.data.prepare_data import truncate_words
-from src.utils import DATA, ROOT, get_device, load_watermark, read_jsonl, set_seed
-
-CONFIG = json.loads((ROOT / "configs" / "generation.json").read_text(encoding="utf-8"))
+from src.utils import CONFIG, DATA, get_device, load_watermark, read_jsonl, set_seed
 DATASETS = ["vi_short", "vi_long", "en_short", "en_long"]
 
 # a "Title: ..." line is dropped entirely; a "Summary: <content>" label is dropped but its content kept

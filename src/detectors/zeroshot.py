@@ -8,8 +8,8 @@ All stored scores follow "higher => machine":
   fastdetectgpt analytic sampling discrepancy, sampling=M1, scoring=M2 (Bao et al., 2024)
   binoculars    -(log PPL_M2 / X-PPL_{M1,M2})                         (Hans et al., 2024)
 
-Usage: python -m src.detectors.zeroshot --gen_model Qwen/Qwen2.5-0.5B-Instruct \
-           --observer Qwen/Qwen2.5-0.5B --performer Qwen/Qwen2.5-0.5B-Instruct [--defense normguard]
+Usage: python -m src.detectors.zeroshot --gen_model Qwen/Qwen2.5-7B-Instruct --pair gemma-2-2b [--defense normguard]
+       (--pair is a key of src.utils.ZS_PAIRS; --observer/--performer override it)
 """
 import argparse
 
@@ -19,7 +19,7 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from src.detectors.common import ScoreWriter, load_rows
-from src.utils import get_device
+from src.utils import CONFIG, ZS_PAIRS, ZS_PRIMARY, get_device, ood_tag
 
 METRICS = ["loglik", "logrank", "neg_entropy", "fastdetectgpt", "binoculars"]
 
@@ -41,7 +41,7 @@ def _token_stats(lo, lp, target):
 
 
 @torch.no_grad()
-def score_texts(texts, tok, observer, performer, max_len=512, chunk=128):
+def score_texts(texts, tok, observer, performer, max_len=CONFIG["detection"]["zs_max_len"], chunk=128):
     enc = tok(texts, return_tensors="pt", padding=True, truncation=True, max_length=max_len).to(observer.device)
     lo_all = observer(**enc).logits
     lp_all = performer(**enc).logits
@@ -69,8 +69,9 @@ def score_texts(texts, tok, observer, performer, max_len=512, chunk=128):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gen_model", default="Qwen/Qwen2.5-0.5B-Instruct", help="selects the generated pool")
-    ap.add_argument("--observer", default="Qwen/Qwen2.5-0.5B")
-    ap.add_argument("--performer", default="Qwen/Qwen2.5-0.5B-Instruct")
+    ap.add_argument("--pair", default=ZS_PRIMARY, choices=list(ZS_PAIRS))
+    ap.add_argument("--observer", default=None)
+    ap.add_argument("--performer", default=None)
     ap.add_argument("--datasets", nargs="+", default=["vi_short", "vi_long", "en_short", "en_long"])
     ap.add_argument("--splits", nargs="+", default=["dev", "test"])
     ap.add_argument("--defense", default="none")
@@ -78,19 +79,23 @@ def main():
     ap.add_argument("--ood", action="store_true", help="score data/processed/ood_*.jsonl instead of the pool")
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
+    args.observer = args.observer or ZS_PAIRS[args.pair][0]
+    args.performer = args.performer or ZS_PAIRS[args.pair][1]
     suffix = args.observer.split("/")[-1]
 
     tok = AutoTokenizer.from_pretrained(args.performer)
     tok.pad_token = tok.pad_token or tok.eos_token
     tok.padding_side = "right"
     device = get_device()
-    observer = AutoModelForCausalLM.from_pretrained(args.observer, dtype=torch.bfloat16).to(device).eval()
-    performer = AutoModelForCausalLM.from_pretrained(args.performer, dtype=torch.bfloat16).to(device).eval()
+    # Gemma-2 soft-caps attention logits, which only the eager attention implementation applies
+    extra = dict(attn_implementation="eager") if "gemma-2" in args.observer.lower() else {}
+    observer = AutoModelForCausalLM.from_pretrained(args.observer, dtype=torch.bfloat16, **extra).to(device).eval()
+    performer = AutoModelForCausalLM.from_pretrained(args.performer, dtype=torch.bfloat16, **extra).to(device).eval()
 
     if args.ood:
         from src.detectors.common import load_ood_rows
         jobs = [(name, load_ood_rows(name, args.defense)) for name in ("ood_sailor", "ood_gemma", "ood_iccies")]
-        gen_tag = "ood"
+        gen_tag = ood_tag(gen_tag)
     else:
         jobs = [(ds, load_rows(gen_tag, ds, args.splits, args.defense)) for ds in args.datasets]
 

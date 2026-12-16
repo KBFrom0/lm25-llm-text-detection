@@ -17,20 +17,48 @@ import numpy as np
 import pandas as pd
 
 from src.detectors.common import load_scores
-from src.utils import DATA, OUTPUTS, read_jsonl
+from src.utils import DATA, OUTPUTS, ZS_PAIRS, ZS_PRIMARY, read_jsonl
 
 ATTACKS = ["none", "homoglyph", "zero_width", "misspelling", "diacritic_removal", "paraphrase"]
 ATTACK_LABEL = {"none": "clean", "homoglyph": "homoglyph", "zero_width": "zero-width", "misspelling": "misspell",
                 "diacritic_removal": "no-diacritic", "paraphrase": "paraphrase"}
-DETECTOR_LABEL = {
-    "wm_KGW": "KGW", "wm_EWD": "EWD", "wm_SWEET": "SWEET", "wm_Unbiased": "Unbiased",
-    "zs_binoculars_Qwen2.5-0.5B": "Binoculars", "zs_fastdetectgpt_Qwen2.5-0.5B": "Fast-DetectGPT",
-    "zs_loglik_Qwen2.5-0.5B": "Log-lik.", "zs_logrank_Qwen2.5-0.5B": "Log-rank",
+ZS_METRICS = [("binoculars", "Binoculars"), ("fastdetectgpt", "Fast-DetectGPT"), ("loglik", "Log-lik."),
+              ("logrank", "Log-rank")]
+PAIR_ORDER = [ZS_PRIMARY] + [t for t in ZS_PAIRS if t != ZS_PRIMARY]
+
+
+def zs_name(metric, pair=ZS_PRIMARY):
+    return f"zs_{metric}_{pair}"
+
+
+# the primary observer/performer pair (configs/generation.json) gets the plain name; other pairs are tagged
+DETECTOR_LABEL = {"wm_KGW": "KGW", "wm_EWD": "EWD", "wm_SWEET": "SWEET", "wm_Unbiased": "Unbiased"}
+for _pair in PAIR_ORDER:
+    for _m, _lab in ZS_METRICS:
+        DETECTOR_LABEL[zs_name(_m, _pair)] = _lab + ("" if _pair == ZS_PRIMARY else f" [{ZS_PAIRS[_pair][2]}]")
+DETECTOR_LABEL.update({
     "sup_tfidf_clean": "TF-IDF", "sup_tfidf_aug": "TF-IDF (aug)",
     "sup_xlm-roberta-base_clean": "XLM-R", "sup_xlm-roberta-base_aug": "XLM-R (aug)",
     "sup_phobert-base-v2_clean": "PhoBERT", "sup_phobert-base-v2_aug": "PhoBERT (aug)",
     "sup_mage": "MAGE", "fusion": "Fusion (ours)", "fusion_nowm": "Fusion w/o WM",
-}
+    "fusion_loao": "Fusion (held-out attack)",
+})
+
+
+def main_detectors(present, loglik=False, exclude=()):
+    """Detectors shown in the main tables/figures, in label order: every non-zero-shot detector, the primary pair's
+    zero-shot scores (log-likelihood only on request), and only Binoculars for the other pairs."""
+    keep = []
+    for d in DETECTOR_LABEL:
+        if d not in present or d in exclude:
+            continue
+        if d.startswith("zs_"):
+            if d.startswith("zs_loglik_") and not loglik:
+                continue
+            if not d.endswith("_" + ZS_PRIMARY) and not d.startswith("zs_binoculars_"):
+                continue
+        keep.append(d)
+    return keep
 
 plt.rcParams.update({"font.size": 8, "font.family": "serif", "axes.titlesize": 8, "pdf.fonttype": 42})
 
@@ -45,7 +73,7 @@ def main_rows(res):
 def fig_attack_heatmap(res, out, datasets=("vi_short", "vi_long")):
     r = main_rows(res)
     r = r[r.dataset.isin(datasets)]
-    dets = [d for d in DETECTOR_LABEL if d in set(r.detector)]
+    dets = main_detectors(set(r.detector))
     defenses = [d for d in ("none", "normguard") if d in set(r.defense)]
     fig, axes = plt.subplots(len(defenses), len(datasets), figsize=(7.0, 3.0 * len(defenses)), squeeze=False,
                              constrained_layout=True)
@@ -93,7 +121,7 @@ def fig_length(res, out):
     plt.close(fig)
 
 
-def fig_scores_diacritic(gen_tag, out, ds="vi_short", det="zs_binoculars_Qwen2.5-0.5B"):
+def fig_scores_diacritic(gen_tag, out, ds="vi_short", det=zs_name("binoculars")):
     meta = {r["uid"]: r for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl") if r["split"] == "test"}
     s_none, s_ng = load_scores(gen_tag, ds, det, "none"), load_scores(gen_tag, ds, det, "normguard")
 
@@ -122,7 +150,7 @@ def main():
     ap.add_argument("--gen_model", default="Qwen/Qwen2.5-0.5B-Instruct")
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
-    out = OUTPUTS / "figures"
+    out = OUTPUTS / "figures" / gen_tag
     out.mkdir(parents=True, exist_ok=True)
     res = pd.read_csv(OUTPUTS / "tables" / f"results_{gen_tag}.csv")
     fig_attack_heatmap(res, out)

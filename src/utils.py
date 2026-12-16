@@ -10,9 +10,28 @@ import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
-OUTPUTS = ROOT / "outputs"
-MARKLLM_DIR = ROOT / "third_party" / "MarkLLM"
+# LM25_DATA / LM25_OUTPUTS let a run keep its data elsewhere (e.g. Google Drive on Colab)
+DATA = Path(os.environ.get("LM25_DATA", ROOT / "data"))
+OUTPUTS = Path(os.environ.get("LM25_OUTPUTS", ROOT / "outputs"))
+MARKLLM_DIR = Path(os.environ.get("LM25_MARKLLM", ROOT / "third_party" / "MarkLLM"))
+CONFIG = json.loads((ROOT / "configs" / "generation.json").read_text(encoding="utf-8"))
+
+# Zero-shot detectors need an observer (base) / performer (instruct) pair sharing a tokenizer.
+# tag (= observer basename, used in score file names) -> (observer, performer, short label)
+# Gemma-2 and Llama-3.2 are other model families than the Qwen generators, so the detector is blind to the
+# generator as in Uchendu (2026), who used Falcon; the Qwen pair is kept as a same-family reference.
+ZS_PAIRS = {
+    "gemma-2-2b": ("google/gemma-2-2b", "google/gemma-2-2b-it", "Gemma-2"),
+    "Llama-3.2-1B": ("meta-llama/Llama-3.2-1B", "meta-llama/Llama-3.2-1B-Instruct", "Llama-3.2"),
+    "Qwen2.5-0.5B": ("Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct", "Qwen"),
+}
+ZS_PRIMARY = os.environ.get("LM25_ZS_PRIMARY", CONFIG["detection"]["zs_primary"])
+
+
+def ood_tag(gen_tag: str) -> str:
+    """Score folder for the external test sets. Supervised/fusion scores depend on the generator the detector
+    was trained on, so every generator gets its own folder."""
+    return f"ood_{gen_tag}"
 
 
 def set_seed(seed: int = 42) -> None:

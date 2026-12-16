@@ -6,7 +6,7 @@ Reference-free:
   perplexity under a larger oracle LM, distinct-2, mean length, and BERTScore-F1 to the human text
   (topical faithfulness to the real article / quote)
 
-Usage: python -m src.evaluation.quality --gen_model Qwen/Qwen2.5-0.5B-Instruct --oracle Qwen/Qwen2.5-1.5B
+Usage: python -m src.evaluation.quality --gen_model Qwen/Qwen2.5-0.5B-Instruct --oracle Qwen/Qwen2.5-7B
 """
 import argparse
 
@@ -17,7 +17,7 @@ from bert_score import score as bertscore
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from src.attacks.pool import CJK
-from src.utils import DATA, OUTPUTS, get_device, read_jsonl
+from src.utils import CONFIG, DATA, OUTPUTS, get_device, read_jsonl
 
 DATASETS = ["vi_short", "vi_long", "en_short", "en_long"]
 
@@ -43,7 +43,7 @@ def distinct2(text):
 def perplexities(texts, tok, model, batch_size=2):  # small batch: fp32 logits over a 152k vocab
     out = []
     for s in range(0, len(texts), batch_size):
-        enc = tok(texts[s:s + batch_size], return_tensors="pt", padding=True, truncation=True, max_length=512).to(model.device)
+        enc = tok(texts[s:s + batch_size], return_tensors="pt", padding=True, truncation=True, max_length=CONFIG["detection"]["zs_max_len"]).to(model.device)
         logits = model(**enc).logits[:, :-1].float()
         tgt, mask = enc["input_ids"][:, 1:], enc["attention_mask"][:, 1:].float()
         nll = torch.nn.functional.cross_entropy(logits.transpose(1, 2), tgt, reduction="none")
@@ -54,7 +54,7 @@ def perplexities(texts, tok, model, batch_size=2):  # small batch: fp32 logits o
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gen_model", default="Qwen/Qwen2.5-0.5B-Instruct")
-    ap.add_argument("--oracle", default="Qwen/Qwen2.5-1.5B")
+    ap.add_argument("--oracle", default="Qwen/Qwen2.5-7B", help="oracle LM for perplexity; at least as large as the generator")
     ap.add_argument("--datasets", nargs="+", default=DATASETS)
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
