@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.evaluation.figures import ATTACK_LABEL, DETECTOR_LABEL
+from src.evaluation.figures import ATTACK_LABEL, DETECTOR_LABEL, main_detectors, zs_name
 from src.utils import OUTPUTS
 
 REPORT = Path(__file__).resolve().parents[2] / "report" / "sections"
@@ -41,7 +41,7 @@ def select(res, defense="none"):
 def table_clean(res):
     r = select(res)
     r = r[r.attack == "none"]
-    dets = [d for d in DETECTOR_LABEL if d in set(r.detector) and d != "zs_loglik_Qwen2.5-0.5B"]  # space; in appendix
+    dets = main_detectors(set(r.detector), exclude=("fusion_loao",))  # log-lik. only in the appendix
     lines = ["\\begin{tabular}{l" + "cc" * len(DATASETS) + "}", "\\toprule",
              " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{DS_LABEL[d]}}}" for d in DATASETS) + " \\\\",
              " & " + " & ".join(["AUC", "TPR"] * len(DATASETS)) + " \\\\", "\\midrule"]
@@ -67,7 +67,7 @@ def table_robust(res):
         for (det, ds), g in r.groupby(["detector", "dataset"]):
             rows.append(dict(detector=det, dataset=ds, defense=dfn, auroc=g.auroc.mean(), tpr=g["tpr@1%fpr"].mean()))
     t = pd.DataFrame(rows)
-    dets = [d for d in DETECTOR_LABEL if d in set(t.detector) and d not in ("zs_loglik_Qwen2.5-0.5B",)]
+    dets = main_detectors(set(t.detector))
     head = " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{DS_LABEL[d]}}}" for d in DATASETS) + " \\\\"
     lines = ["\\begin{tabular}{l" + "cc" * len(DATASETS) + "}", "\\toprule", head,
              " & " + " & ".join(["--", "NG"] * len(DATASETS)) + " \\\\", "\\midrule"]
@@ -89,7 +89,7 @@ def table_attacks(res, datasets=("vi_short", "vi_long")):
         r_ng = select(res, "normguard")
         r_ng = r_ng[(r_ng.dataset == ds) & ((r_ng.attack == "none") | (r_ng.scenario == "adv"))]
         attacks = [a for a in ATTACK_LABEL if a in set(r.attack)]
-        dets = [d for d in DETECTOR_LABEL if d in set(r.detector)]
+        dets = main_detectors(set(r.detector), loglik=True)
         lines = [f"\\multicolumn{{{len(attacks) + 1}}}{{l}}{{\\textbf{{{DS_LABEL[ds]}}}: AUROC without / with \\normguard{{}}}} \\\\",
                  "\\midrule", " & " + " & ".join(ATTACK_LABEL[a] for a in attacks) + " \\\\", "\\midrule"]
         for d in dets:
@@ -110,7 +110,7 @@ def table_ood(gen_tag):
         return None
     r = pd.read_csv(p)
     sets = [s for s in ("ood_sailor", "ood_gemma", "ood_iccies") if s in set(r.dataset)]
-    dets = [d for d in DETECTOR_LABEL if d in set(r.detector) and d not in ("zs_loglik_Qwen2.5-0.5B", "fusion_nowm")]
+    dets = main_detectors(set(r.detector), exclude=("fusion_nowm", "fusion_loao"))
     lines = ["\\begin{tabular}{l" + "cc" * len(sets) + "}", "\\toprule",
              " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{s[4:].capitalize()}}}" for s in sets) + " \\\\",
              " & " + " & ".join(["AUC", "Acc"] * len(sets)) + " \\\\", "\\midrule"]
@@ -160,8 +160,8 @@ def table_fusion(gen_tag):
     if not p.exists():
         return None
     c = pd.read_csv(p)
-    feats = [("wm_KGW", "$z_\\text{KGW}$"), ("zs_binoculars_Qwen2.5-0.5B", "Bino"),
-             ("zs_fastdetectgpt_Qwen2.5-0.5B", "FDGPT"), ("sup_xlm-roberta-base_aug", "XLM-R"),
+    feats = [("wm_KGW", "$z_\\text{KGW}$"), (zs_name("binoculars"), "Bino"),
+             (zs_name("fastdetectgpt"), "FDGPT"), ("sup_xlm-roberta-base_aug", "XLM-R"),
              ("log_words", "$\\log|x|$")]
     lines = ["\\begin{tabular}{l" + "r" * len(feats) + "}", "\\toprule",
              " & " + " & ".join(f[1] for f in feats) + " \\\\", "\\midrule"]
@@ -180,10 +180,11 @@ def table_data():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gen_model", default="Qwen/Qwen2.5-0.5B-Instruct")
+    ap.add_argument("--out", default=None, help="folder for the .tex tables (default: report/sections/tables)")
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
     res = pd.read_csv(OUTPUTS / "tables" / f"results_{gen_tag}.csv")
-    out = REPORT / "tables"
+    out = Path(args.out) if args.out else REPORT / "tables"
     out.mkdir(parents=True, exist_ok=True)
     tables = {"clean": table_clean(res), "robust": table_robust(res), "attacks_vi": table_attacks(res),
               "ood": table_ood(gen_tag), "quality": table_quality(gen_tag),

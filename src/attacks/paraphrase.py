@@ -17,7 +17,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from src.attacks.pool import base_rows
 from src.generation.generate import build_inputs, clean_generation
-from src.utils import DATA, get_device, read_jsonl, set_seed
+from src.utils import CONFIG, DATA, get_device, read_jsonl, repair_jsonl_tail, set_seed
 
 PROMPTS = {
     "vi": ("Hãy viết lại đoạn văn sau bằng cách diễn đạt khác nhưng giữ nguyên ý nghĩa và độ dài. "
@@ -49,6 +49,7 @@ def main():
                 if r["split"] in args.splits or (r["split"] == "train" and rng.random() < args.train_frac)]
         path = DATA / "attacked" / gen_tag / f"paraphrase_{ds}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
+        repair_jsonl_tail(path)
         done = {r["uid"] for r in read_jsonl(path)} if path.exists() else set()
         rows = sorted([r for r in rows if r["uid"] not in done], key=lambda r: len(r["text"]))
         with open(path, "a", encoding="utf-8") as f:
@@ -56,10 +57,10 @@ def main():
                 batch = rows[start:start + args.batch_size]
                 set_seed(1000 + b)
                 enc = build_inputs(tok, [PROMPTS[r["lang"]].format(text=r["text"]) for r in batch]).to(model.device)
-                max_new = min(512, int(enc["input_ids"].shape[1] * 1.2) + 32)
+                max_new = min(int(CONFIG["max_new_tokens"]["long"] * 1.25), int(enc["input_ids"].shape[1] * 1.2) + 32)
                 out = model.generate(**enc, max_new_tokens=max_new, pad_token_id=tok.pad_token_id, **sampling)
                 for r, toks in zip(batch, out[:, enc["input_ids"].shape[1]:]):
-                    text = clean_generation(tok.decode(toks, skip_special_tokens=True), 220)
+                    text = clean_generation(tok.decode(toks, skip_special_tokens=True), CONFIG["max_words"])
                     f.write(json.dumps(dict(uid=r["uid"], text=text, paraphraser=args.paraphraser),
                                        ensure_ascii=False) + "\n")
                 f.flush()

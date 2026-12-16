@@ -18,7 +18,9 @@ from src.detectors.common import load_scores
 from src.evaluation.metrics import youden_threshold
 from src.utils import DATA, OUTPUTS, read_jsonl
 
-BINO = "zs_binoculars_Qwen2.5-0.5B"
+from src.evaluation.figures import zs_name
+
+BINO = zs_name("binoculars")
 
 
 def short(t, n=60):

@@ -17,15 +17,21 @@ import unicodedata
 import pandas as pd
 from datasets import load_dataset
 
-from src.utils import DATA, OUTPUTS, set_seed, write_jsonl
+from src.utils import CONFIG, DATA, OUTPUTS, set_seed, write_jsonl
 
 SEED = 42
 SPLITS = (("train", 0.70), ("dev", 0.15), ("test", 0.15))
 
 VI_SHORT_PROMPT = ("Hãy viết một đoạn tóm tắt ngắn (1-2 câu) cho bài báo tiếng Việt có tiêu đề sau.\n"
                    "Tiêu đề: {title}")
-VI_LONG_PROMPT = ("Hãy viết một bài báo tiếng Việt khoảng 200 từ với tiêu đề sau. "
+VI_LONG_PROMPT = ("Hãy viết một bài báo tiếng Việt khoảng {words} từ với tiêu đề sau. "
                   "Chỉ viết nội dung bài báo.\nTiêu đề: {title}")
+# long texts follow Uchendu (2026): > 450 words (configs/generation.json)
+LONG_TARGET = CONFIG["long_text"]["target_words"]
+LONG_MIN = CONFIG["long_text"]["min_human_words"]
+LONG_MAX = CONFIG["max_words"]
+EN_LONG_SUFFIX = " Write the story in about {words} words."
+OOD_MAX = CONFIG["ood_max_words"]        # external sets are ~200-word news; kept at their natural length
 
 
 # ---------------------------------------------------------------- cleaning
@@ -87,15 +93,15 @@ def build_vietnews(n):
         title = detokenize_vietnews(ex["title"])
         abstract = detokenize_vietnews(ex["abstract"])
         article = detokenize_vietnews(ex["article"])
-        # keep articles long enough to truncate to ~200 words, abstracts of normal length
-        if not (15 <= n_words(abstract) <= 80 and n_words(article) >= 180 and 4 <= n_words(title) <= 30):
+        # keep articles long enough for the long task, abstracts of normal length
+        if not (15 <= n_words(abstract) <= 80 and n_words(article) >= LONG_MIN and 4 <= n_words(title) <= 30):
             continue
         gid = f"vinews-{ex['guid']}"
         short_rows.append(dict(id=f"{gid}-s", group=gid, lang="vi", task="short", source="harouzie/vietnews",
                                title=title, prompt=VI_SHORT_PROMPT.format(title=title), human_text=abstract))
         long_rows.append(dict(id=f"{gid}-l", group=gid, lang="vi", task="long", source="harouzie/vietnews",
-                              title=title, prompt=VI_LONG_PROMPT.format(title=title),
-                              human_text=truncate_words(article, 220)))
+                              title=title, prompt=VI_LONG_PROMPT.format(title=title, words=LONG_TARGET),
+                              human_text=truncate_words(article, LONG_MAX)))
         if len(short_rows) >= n:
             break
     # split by article so short/long of the same article stay in the same split
@@ -132,12 +138,15 @@ def build_stories(n):
     rows = []
     for i, ex in enumerate(ds):
         story = clean_text(ex["output"])
-        if n_words(story) < 180:
+        if n_words(story) < LONG_MIN:
             continue
         prompt = clean_text(ex["instruction"] + (" " + ex["input"] if ex["input"] else ""))
+        # The dataset's instructions give no length; without one, Qwen stops at ~250-330 words while the human
+        # stories are 400-600, so length alone would separate the classes. Ask for the same target as vi_long.
+        prompt += EN_LONG_SUFFIX.format(words=LONG_TARGET)
         rows.append(dict(id=f"story-{i}", group=f"story-{i}", lang="en", task="long",
                          source="RUCAIBox-Story-Generation-Alpaca", prompt=prompt,
-                         human_text=truncate_words(story, 220)))
+                         human_text=truncate_words(story, LONG_MAX)))
         if len(rows) >= n:
             break
     return assign_group_splits(rows)
@@ -163,7 +172,7 @@ def build_ood_trieunh(which, n):
         for text, label, g in ((human, "human", "human"), (gen, "machine", gen_name)):
             if n_words(text) >= 10:
                 rows.append(dict(id=f"{which}-{ex['id']}-{label}", lang="vi", source=TRIEUNH,
-                                 text=truncate_words(text, 220), label=label, generator=g, split="test"))
+                                 text=truncate_words(text, OOD_MAX), label=label, generator=g, split="test"))
     return rows
 
 
@@ -177,7 +186,7 @@ def build_ood_iccies(n):
             continue
         per_label[label] += 1
         rows.append(dict(id=f"iccies-{i}", lang="vi", source="ICCIES-2025-DetectAI/vietnamese_news_human_ai",
-                         text=truncate_words(text, 220), label=label,
+                         text=truncate_words(text, OOD_MAX), label=label,
                          generator="unknown-LLM" if label == "machine" else "human", split="test"))
         if sum(per_label.values()) >= n:
             break
@@ -221,6 +230,9 @@ def main():
         write_jsonl(rows, out_dir / f"{name}.jsonl")
         all_stats += stats(name, rows, key)
         print(f"{name:<11} {len(rows):>5} rows -> {out_dir / (name + '.jsonl')}")
+        wanted = {"vi_short": args.n_vi, "vi_long": args.n_vi, "en_short": args.n_en, "en_long": args.n_en}.get(name)
+        if wanted and len(rows) < wanted:
+            print(f"WARNING: {name} has only {len(rows)} of {wanted} rows (length filter min {LONG_MIN} words)")
     df = pd.DataFrame(all_stats)
     (OUTPUTS / "tables").mkdir(parents=True, exist_ok=True)
     df.to_csv(OUTPUTS / "tables" / "data_stats.csv", index=False)

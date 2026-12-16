@@ -86,3 +86,23 @@ Implementation notes:
   the config's `key` field instead.
 - KGW, EWD and SWEET share the same hash key and green lists (EWD differs only at detection; SWEET only
   watermarks high-entropy steps).
+
+## v2 run on Colab (Dec 2026)
+
+`notebooks/lm25_v2_colab.ipynb` + `scripts/run_v2.sh <generator>` rerun the pipeline with:
+
+| Change | Why | Where |
+|---|---|---|
+| Generators Qwen2.5-0.5B/1.5B/3B/7B-Instruct | model-size axis as in the paper (1.5B to 72B) | notebook, `src/evaluation/size_axis.py` |
+| Long texts ~500 words (cap 600; human texts >= 400 words) | the paper's long texts are > 450 words; v1 was ~200 | `configs/generation.json`, `prepare_data.py` |
+| Zero-shot pair Gemma-2-2B / -it (primary), Qwen2.5-0.5B pair kept as same-family reference | v1 scored with the generator itself (white-box) | `src/utils.py::ZS_PAIRS`, `zeroshot.py --pair` |
+| `fusion_loao`: fusion trained without the attack it is tested on, with the clean-trained XLM-R feature | v1 fusion saw every test attack in its dev training | `fusion.py --holdout_attack` |
+| OOD scores per generator (`outputs/scores/ood_<gen>/`) | v1 shared one folder, so a 2nd generator reused the 1st one's OOD scores | `utils.ood_tag` |
+| NormGuard restores diacritics in 128-word windows | the tagger stops at 512 sub-words, so the end of a long text stayed unaccented | `normguard.py` |
+| Paraphraser Qwen2.5-7B-Instruct, no 220-word / 512-token cap; zero-shot and perplexity read 1024 tokens | long texts were cut | `paraphrase.py`, `zeroshot.py`, `quality.py` |
+
+`LM25_DATA` / `LM25_OUTPUTS` move data and outputs (the notebook puts them on Google Drive). The v1 results
+(0.5B, ~200-word long texts) stay as committed; v2 regenerates everything into the new folders.
+Known caveats: the OOD sets stay ~200 words, so OOD thresholds/fusion transferred from the ~500-word vi_long
+are length-shifted (report AUROC); the primary zero-shot pair is a Gemma model and `ood_gemma` was written by
+Gemma-3-12B, so Binoculars has a family advantage on that one set.

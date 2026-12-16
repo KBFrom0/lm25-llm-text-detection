@@ -71,11 +71,15 @@ class AccentRestorer:
         repl = "".join(d.upper() if (k < len(src) and word[i + k].isupper()) else d for k, d in enumerate(dst))
         return word[:i] + repl + word[i + len(src):]
 
+    # The tagger sees at most 512 sub-word tokens; a ~500-word text is longer than that, and words past the
+    # cut-off would silently stay without diacritics. Texts are therefore tagged in windows of WINDOW words.
+    WINDOW = 128
+
     @torch.no_grad()
-    def restore(self, texts):
+    def _restore_pieces(self, pieces):
         out = []
-        for start in range(0, len(texts), self.batch_size):
-            batch_words = [remove_diacritics_word(t).split() for t in texts[start:start + self.batch_size]]
+        for start in range(0, len(pieces), self.batch_size):
+            batch_words = pieces[start:start + self.batch_size]
             enc = self.tok(batch_words, is_split_into_words=True, truncation=True, max_length=512,
                            padding=True, return_tensors="pt").to(self.device)
             preds = self.model(**enc).logits.argmax(-1).cpu()
@@ -86,8 +90,20 @@ class AccentRestorer:
                         continue
                     seen.add(wid)
                     restored[wid] = self._apply_tag(words[wid], self.tags[preds[b, pos]])
-                out.append(" ".join(restored))
+                out.append(restored)
         return out
+
+    def restore(self, texts):
+        pieces, owner = [], []
+        for i, t in enumerate(texts):
+            words = remove_diacritics_word(t).split()
+            for s in range(0, len(words), self.WINDOW):
+                pieces.append(words[s:s + self.WINDOW])
+                owner.append(i)
+        words_out = [[] for _ in texts]
+        for i, piece in zip(owner, self._restore_pieces(pieces) if pieces else []):
+            words_out[i].extend(piece)
+        return [" ".join(w) for w in words_out]
 
 
 class NormGuard:
