@@ -1,0 +1,249 @@
+=== -m src.detectors.supervised --gen_model Qwen/Qwen2.5-0.5B-Instruct --kind mage --lang en --eval_defenses none normguard (try 1)
+sup_mage: 0 train rows (0 machine)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 234, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 226, in main
+    run_mage(score_fn)
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 148, in run_mage
+    model = AutoModelForSequenceClassification.from_pretrained("yaful/MAGE").to(device).eval()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\auto\auto_factory.py", line 604, in from_pretrained
+    return model_class.from_pretrained(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\modeling_utils.py", line 277, in _wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\modeling_utils.py", line 4924, in from_pretrained
+    if is_from_file and not is_sharded and checkpoint_files[0].endswith(".safetensors"):
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'endswith'
+=== -m src.detectors.supervised --gen_model Qwen/Qwen2.5-0.5B-Instruct --kind mage --lang en --eval_defenses none normguard (try 2)
+sup_mage: 0 train rows (0 machine)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 234, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 226, in main
+    run_mage(score_fn)
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 148, in run_mage
+    model = AutoModelForSequenceClassification.from_pretrained("yaful/MAGE").to(device).eval()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\auto\auto_factory.py", line 604, in from_pretrained
+    return model_class.from_pretrained(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\modeling_utils.py", line 277, in _wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\modeling_utils.py", line 4924, in from_pretrained
+    if is_from_file and not is_sharded and checkpoint_files[0].endswith(".safetensors"):
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'endswith'
+=== -m src.detectors.supervised --gen_model Qwen/Qwen2.5-0.5B-Instruct --kind mage --lang en --eval_defenses none normguard (try 3)
+sup_mage: 0 train rows (0 machine)
+Initializing global attention on CLS token...
+Input ids are automatically padded to be a multiple of `config.attention_window`: 512
+scored   4022 rows  Qwen2.5-0.5B-Instruct/en_short [none]
+scored   4041 rows  Qwen2.5-0.5B-Instruct/en_long [none]
+scored   1703 rows  Qwen2.5-0.5B-Instruct/en_short [normguard]
+scored   1783 rows  Qwen2.5-0.5B-Instruct/en_long [normguard]
+=== -m src.detectors.fusion --gen_model Qwen/Qwen2.5-0.5B-Instruct --defense none (try 1)
+vi_short: fused 5 features, dev n=4415, test n=5218
+vi_long: fused 5 features, dev n=4175, test n=4902
+en_short: fused 5 features, dev n=1772, test n=2250
+en_long: fused 5 features, dev n=1796, test n=2245
+ dataset defense  wm_KGW  zs_binoculars_Qwen2.5-0.5B  zs_fastdetectgpt_Qwen2.5-0.5B  sup_xlm-roberta-base_aug  log_words
+vi_short    none   0.301                      -1.813                          2.440                     2.047     -0.008
+ vi_long    none   0.262                       1.053                          2.263                     4.221     -0.770
+en_short    none   0.774                       0.743                          0.009                     1.446      1.473
+ en_long    none   0.738                       0.700                          1.739                     4.260     -3.992
+=== -m src.detectors.fusion --gen_model Qwen/Qwen2.5-0.5B-Instruct --defense none --no_wm --name fusion_nowm (try 1)
+vi_short: fused 4 features, dev n=4415, test n=5218
+vi_long: fused 4 features, dev n=4175, test n=4902
+en_short: fused 4 features, dev n=1772, test n=2250
+en_long: fused 4 features, dev n=1796, test n=2245
+ dataset defense  zs_binoculars_Qwen2.5-0.5B  zs_fastdetectgpt_Qwen2.5-0.5B  sup_xlm-roberta-base_aug  log_words
+vi_short    none                      -1.808                          2.436                     2.051      0.024
+ vi_long    none                       1.057                          2.269                     4.221     -0.791
+en_short    none                       0.829                         -0.192                     1.429      1.402
+ en_long    none                       0.719                          1.689                     4.283     -4.007
+=== -m src.detectors.fusion --gen_model Qwen/Qwen2.5-0.5B-Instruct --defense normguard (try 1)
+vi_short: fused 5 features, dev n=4415, test n=5218
+vi_long: fused 5 features, dev n=4175, test n=4902
+en_short: fused 5 features, dev n=1772, test n=2250
+en_long: fused 5 features, dev n=1796, test n=2245
+ dataset   defense  wm_KGW  zs_binoculars_Qwen2.5-0.5B  zs_fastdetectgpt_Qwen2.5-0.5B  sup_xlm-roberta-base_aug  log_words
+vi_short normguard   0.509                      -1.907                          3.026                     2.113     -0.342
+ vi_long normguard   0.552                       1.372                          2.771                     3.673     -0.969
+en_short normguard   1.109                       1.227                          0.142                     1.263      1.662
+ en_long normguard   0.692                       1.135                          1.892                     3.692     -3.752
+=== -m src.detectors.fusion --gen_model Qwen/Qwen2.5-0.5B-Instruct --defense normguard --no_wm --name fusion_nowm (try 1)
+vi_short: fused 4 features, dev n=4415, test n=5218
+vi_long: fused 4 features, dev n=4175, test n=4902
+en_short: fused 4 features, dev n=1772, test n=2250
+en_long: fused 4 features, dev n=1796, test n=2245
+ dataset   defense  zs_binoculars_Qwen2.5-0.5B  zs_fastdetectgpt_Qwen2.5-0.5B  sup_xlm-roberta-base_aug  log_words
+vi_short normguard                      -1.869                          2.978                     2.108     -0.285
+ vi_long normguard                       1.351                          2.783                     3.690     -0.985
+en_short normguard                       1.402                         -0.252                     1.239      1.579
+ en_long normguard                       1.149                          1.844                     3.690     -3.721
+=== -m src.evaluation.evaluate --gen_model Qwen/Qwen2.5-0.5B-Instruct (try 1)
+2112 result rows -> C:\NLP\FinalProject\FinalSubmission\outputs\tables\results_Qwen2.5-0.5B-Instruct.csv
+54 OOD rows -> C:\NLP\FinalProject\FinalSubmission\outputs\tables\results_ood_Qwen2.5-0.5B-Instruct.csv
+=== -m src.evaluation.quality --gen_model Qwen/Qwen2.5-0.5B-Instruct (try 1)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\evaluation\quality.py", line 100, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\evaluation\quality.py", line 85, in main
+    _, _, f_h = bertscore(g.text.tolist(), refs_human, lang=lang, batch_size=32, device=device)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\score.py", line 123, in score
+    all_preds = bert_cos_score_idf(
+                ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 616, in bert_cos_score_idf
+    embs, masks, padded_idf = get_bert_embedding(
+                              ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 455, in get_bert_embedding
+    batch_embedding = bert_encode(
+                      ^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 351, in bert_encode
+    out = model(x, attention_mask=attention_mask, output_hidden_states=all_layers)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\bert\modeling_bert.py", line 1014, in forward
+    pooled_output = self.pooler(sequence_output) if self.pooler is not None else None
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\bert\modeling_bert.py", line 702, in forward
+    pooled_output = self.activation(pooled_output)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\activation.py", line 432, in forward
+    return torch.tanh(input)
+           ^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: unknown error
+Search for `cudaErrorUnknown' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+=== -m src.evaluation.quality --gen_model Qwen/Qwen2.5-0.5B-Instruct (try 2)
+C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\linear.py:134: UserWarning: gemm_and_bias error: CUBLAS_STATUS_EXECUTION_FAILED when calling cublasLtMatmul with transpose_mat1 1 transpose_mat2 0 m 768 n 32 k 768 mat1_ld 768 mat2_ld 82944 result_ld 768 abType 0 cType 0 computeType 68 scaleType 0. Will attempt to recover by calling unfused cublas path. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\cuda\CUDABlas.cpp:1792.)
+  return F.linear(input, self.weight, self.bias)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\evaluation\quality.py", line 100, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\evaluation\quality.py", line 85, in main
+    _, _, f_h = bertscore(g.text.tolist(), refs_human, lang=lang, batch_size=32, device=device)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\score.py", line 123, in score
+    all_preds = bert_cos_score_idf(
+                ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 616, in bert_cos_score_idf
+    embs, masks, padded_idf = get_bert_embedding(
+                              ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 455, in get_bert_embedding
+    batch_embedding = bert_encode(
+                      ^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 351, in bert_encode
+    out = model(x, attention_mask=attention_mask, output_hidden_states=all_layers)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\bert\modeling_bert.py", line 1014, in forward
+    pooled_output = self.pooler(sequence_output) if self.pooler is not None else None
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\bert\modeling_bert.py", line 701, in forward
+    pooled_output = self.dense(first_token_tensor)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: unknown error
+Search for `cudaErrorUnknown' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+=== -m src.evaluation.quality --gen_model Qwen/Qwen2.5-0.5B-Instruct (try 3)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\evaluation\quality.py", line 100, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\evaluation\quality.py", line 85, in main
+    _, _, f_h = bertscore(g.text.tolist(), refs_human, lang=lang, batch_size=32, device=device)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\score.py", line 123, in score
+    all_preds = bert_cos_score_idf(
+                ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 616, in bert_cos_score_idf
+    embs, masks, padded_idf = get_bert_embedding(
+                              ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 455, in get_bert_embedding
+    batch_embedding = bert_encode(
+                      ^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\bert_score\utils.py", line 351, in bert_encode
+    out = model(x, attention_mask=attention_mask, output_hidden_states=all_layers)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\bert\modeling_bert.py", line 966, in forward
+    extended_attention_mask = _prepare_4d_attention_mask_for_sdpa(
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\modeling_attn_mask_utils.py", line 457, in _prepare_4d_attention_mask_for_sdpa
+    return AttentionMaskConverter._expand_mask(mask=mask, dtype=dtype, tgt_len=tgt_len)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\modeling_attn_mask_utils.py", line 198, in _expand_mask
+    return inverted_mask.masked_fill(inverted_mask.to(torch.bool), torch.finfo(dtype).min)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: unknown error
+Search for `cudaErrorUnknown' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+=== GAVE UP: -m src.evaluation.quality --gen_model Qwen/Qwen2.5-0.5B-Instruct
+FINAL_DONE

@@ -1,0 +1,22 @@
+[Qwen2.5-0.5B-Instruct] vi_short  none       1000 texts in   83.7s
+[Qwen2.5-0.5B-Instruct] vi_short  KGW        1000 texts in  174.0s
+[Qwen2.5-0.5B-Instruct] vi_short  Unbiased   1000 texts in  238.9s
+[Qwen2.5-0.5B-Instruct] vi_short  EWD        1000 texts in  200.5s
+[Qwen2.5-0.5B-Instruct] vi_short  SWEET      1000 texts in  153.8s
+=== attempt 1 00:25
+[Qwen2.5-0.5B-Instruct] vi_long   none        723 texts in  375.6s
+[Qwen2.5-0.5B-Instruct] vi_long   KGW        1000 texts in  778.1s
+[Qwen2.5-0.5B-Instruct] vi_long   Unbiased   1000 texts in  792.7s
+[Qwen2.5-0.5B-Instruct] vi_long   EWD        1000 texts in  645.6s
+[Qwen2.5-0.5B-Instruct] vi_long   SWEET      1000 texts in  678.1s
+[Qwen2.5-0.5B-Instruct] en_short  none        500 texts in   55.6s
+[Qwen2.5-0.5B-Instruct] en_short  KGW         500 texts in   72.5s
+[Qwen2.5-0.5B-Instruct] en_short  Unbiased    500 texts in   84.3s
+[Qwen2.5-0.5B-Instruct] en_short  EWD         500 texts in   69.2s
+[Qwen2.5-0.5B-Instruct] en_short  SWEET       500 texts in   73.5s
+[Qwen2.5-0.5B-Instruct] en_long   none        500 texts in  259.7s
+[Qwen2.5-0.5B-Instruct] en_long   KGW         500 texts in  353.1s
+[Qwen2.5-0.5B-Instruct] en_long   Unbiased    500 texts in  405.4s
+[Qwen2.5-0.5B-Instruct] en_long   EWD         500 texts in  335.2s
+=== resume 02:37
+[Qwen2.5-0.5B-Instruct] en_long   SWEET       372 texts in  263.8s

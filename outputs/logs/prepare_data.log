@@ -1,0 +1,29 @@
+Generating x split: 0 examples [00:00, ? examples/s]Generating x split: 19129 examples [00:00, 183209.28 examples/s]Generating x split: 19129 examples [00:00, 179773.74 examples/s]
+Generating x split: 0 examples [00:00, ? examples/s]Generating x split: 7222 examples [00:00, 133551.71 examples/s]
+Generating train split:   0%|          | 0/200000 [00:00<?, ? examples/s]Generating train split:  10%|█         | 20000/200000 [00:00<00:00, 182950.46 examples/s]Generating train split:  20%|██        | 40000/200000 [00:00<00:00, 188116.99 examples/s]Generating train split:  30%|███       | 60000/200000 [00:00<00:00, 188397.31 examples/s]Generating train split:  40%|████      | 80000/200000 [00:00<00:00, 186242.44 examples/s]Generating train split:  50%|█████     | 100000/200000 [00:00<00:00, 186886.48 examples/s]Generating train split:  70%|███████   | 140000/200000 [00:00<00:00, 209413.82 examples/s]Generating train split:  90%|█████████ | 180000/200000 [00:00<00:00, 218084.06 examples/s]Generating train split: 100%|██████████| 200000/200000 [00:00<00:00, 207399.07 examples/s]
+vi_short     1000 rows -> C:\NLP\FinalProject\FinalSubmission\data\processed\vi_short.jsonl
+vi_long      1000 rows -> C:\NLP\FinalProject\FinalSubmission\data\processed\vi_long.jsonl
+en_short      500 rows -> C:\NLP\FinalProject\FinalSubmission\data\processed\en_short.jsonl
+en_long       500 rows -> C:\NLP\FinalProject\FinalSubmission\data\processed\en_long.jsonl
+ood_sailor   2000 rows -> C:\NLP\FinalProject\FinalSubmission\data\processed\ood_sailor.jsonl
+ood_gemma    1999 rows -> C:\NLP\FinalProject\FinalSubmission\data\processed\ood_gemma.jsonl
+ood_iccies   1000 rows -> C:\NLP\FinalProject\FinalSubmission\data\processed\ood_iccies.jsonl
+   dataset split   label    n  words_mean  words_median  words_min  words_max
+  vi_short   dev   human  150        33.4          31.0         17         60
+  vi_short  test   human  150        35.3          33.5         21         75
+  vi_short train   human  700        35.3          34.0         18         79
+   vi_long   dev   human  150       202.4         205.0        143        220
+   vi_long  test   human  150       200.9         203.5        118        220
+   vi_long train   human  700       201.2         205.0        135        220
+  en_short   dev   human   75        18.8          17.0          5         48
+  en_short  test   human   75        19.0          17.0          5         45
+  en_short train   human  350        19.4          18.0          5         47
+   en_long   dev   human   75       208.0         212.0        156        219
+   en_long  test   human   75       208.1         210.0        181        219
+   en_long train   human  350       207.9         210.0        162        220
+ood_sailor  test   human 1000       194.5         202.0         12        220
+ood_sailor  test machine 1000       199.3         203.0        112        220
+ ood_gemma  test   human  999       195.2         203.0         20        220
+ ood_gemma  test machine 1000       198.3         202.0        117        220
+ood_iccies  test   human  500       198.9         204.0        125        220
+ood_iccies  test machine  500       201.1         203.0        149        220

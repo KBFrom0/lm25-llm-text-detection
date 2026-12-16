@@ -1,0 +1,7 @@
+As in the reference paper, no detector family wins everywhere: watermarks fail on short texts and
+paraphrases, zero-shot detectors break under character attacks, and supervised detectors are best in domain
+but worst on unseen generators. New for Vietnamese, \emph{diacritic removal}---free and barely noticeable to
+readers---erases watermarks and inverts zero-shot detectors, and the training-free \normguard{} repairs most
+of this damage for all detectors at once. \textbf{Limitations / future work:} one small generator and one
+watermark key; \normguard{} cannot undo paraphrases or misspellings and errs on names (a context-aware
+restorer or semantic watermarks \citep{wu2025survey} could help); in-domain thresholds do not transfer.

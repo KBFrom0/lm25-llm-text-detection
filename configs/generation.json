@@ -1,0 +1,14 @@
+{
+  "_note": "Shared sampling settings for ALL variants, so the watermark is the only difference between plain and watermarked text.",
+  "sampling": {
+    "do_sample": true,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "top_k": 0,
+    "repetition_penalty": 1.05
+  },
+  "max_new_tokens": {"short": 96, "long": 448},
+  "max_words": 220,
+  "watermarks": ["none", "KGW", "Unbiased", "EWD", "SWEET"],
+  "seed": 42
+}

@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+outputs/checkpoints/*
+!outputs/checkpoints/.gitkeep
+third_party/
+
+# large, regenerable artifacts (shared via Google Drive)
+data/attacked/
+outputs/scores/
+
+# LaTeX build files (main.pdf is kept)
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out
+report/*.txt
+report/*.synctex.gz

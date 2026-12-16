@@ -1,0 +1,39 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1,T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese,english]{babel}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\DeclareUnicodeCharacter{0455}{s}% Cyrillic dze looks like Latin s (that is the attack)
+\newcommand{\tbd}[1]{\textcolor{red}{[#1]}}
+\newcommand{\normguard}{\textsc{NormGuard}}
+
+\title{Watermark vs.\ Automatic Detection of LLM-Generated Text\\under Obfuscation: A Vietnamese--English Study}
+
+\author{Nguyễn Đăng Khoa \\ 23125084 \And Nguyễn Hữu Quốc Thắng \\ 22125091}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/body}
+
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

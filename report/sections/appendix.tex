@@ -1,0 +1,37 @@
+\section{Prompts and Generation Settings}
+\label{app:prompts}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textsc{vi\_short}: \textit{Hãy viết một đoạn tóm tắt ngắn (1-2 câu) cho bài báo tiếng Việt có tiêu đề sau. Tiêu đề: \{title\}}
+\item \textsc{vi\_long}: \textit{Hãy viết một bài báo tiếng Việt khoảng 200 từ với tiêu đề sau. Chỉ viết nội dung bài báo. Tiêu đề: \{title\}}
+\item \textsc{en\_short} / \textsc{en\_long}: the dataset's own prompt / instruction column.
+\item Paraphrase (Qwen2.5-1.5B-Instruct): \textit{Paraphrase the following text using different wording while keeping its meaning and length. Return only the paraphrased text.} (Vietnamese version for vi texts.)
+\end{itemize}
+Sampling: $T=0.7$, top-$p=0.9$, repetition penalty 1.05, max.\ 96 (short) / 448 (long) new tokens,
+truncated to 220 words; seed 42 for every variant, so the watermark is the only difference between the
+plain and watermarked generation of a prompt. Watermarks use MarkLLM defaults (KGW: $\gamma=0.5$,
+$\delta=2$, prefix 1). MarkLLM's Unbiased watermark draws its key from Python's global RNG at load time,
+so generator and detector never shared a key (0\% detection); we derive it from the config key instead.
+Supervised encoders: AdamW, lr $2\cdot10^{-5}$, batch 16, 3 epochs, class-balanced loss, bf16;
+PhoBERT input is word-segmented with \texttt{underthesea}.
+
+\section{Attack Examples}
+\label{app:attacks}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.72\columnwidth}@{}}
+\toprule
+attack & text (Qwen2.5-0.5B, \textsc{vi\_short}) \\
+\midrule
+none & Loại bỏ ô nhiễm lưu vực sông Đồng Nai là một nhiệm vụ khó khăn \ldots \\
+homoglyph & \ldots lưu vực \textcolor{red}{ѕ}ông Đồng Nai \ldots\ (Cyrillic \emph{dze}) \\
+zero-width & \ldots như\textcolor{red}{\textbar}ng cần được \ldots\ (invisible U+200D) \\
+misspelling & \ldots Đồng Nai \textcolor{red}{nà} một \textcolor{red}{niệm} vụ \ldots\ (l/n, nh/n) \\
+no-diacritic & Loai bo o nhiem luu vuc song Dong Nai la mot nhiem vu kho khan \ldots \\
+paraphrase & Kiểm soát ô nhiễm trong lưu vực sông Đồng Nai là một thách thức lớn \ldots \\
+\bottomrule
+\end{tabular}
+\caption{The same machine text under each attack.}
+\label{tab:attack-examples}
+\end{table}
+
+\input{sections/appendix_results}

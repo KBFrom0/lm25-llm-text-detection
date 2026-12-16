@@ -1,0 +1,18 @@
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{3}{c}{human / machine texts} & \multicolumn{2}{c}{mean words} \\
+set & train & dev & test & hum. & mach. \\
+\midrule
+vi\_short & 700/3386 & 150/733 & 150/720 & 35 & 44 \\
+vi\_long  & 700/3137 & 150/685 & 150/667 & 201 & 187 \\
+en\_short & 350/1739 & 75/368 & 75/375 & 19 & 50 \\
+en\_long  & 350/1738 & 75/374 & 75/374 & 208 & 183 \\
+\bottomrule
+\end{tabular}
+\caption{Clean texts per split (machine = plain + 4 watermarks, after removing failed generations).
+Each text also appears under every attack ($\approx$84k attacked texts).}
+\label{tab:data}
+\end{table}

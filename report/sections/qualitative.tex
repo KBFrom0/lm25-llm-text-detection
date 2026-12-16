@@ -1,0 +1,49 @@
+\paragraph{Diacritic removal and repair.} Table~\ref{tab:qual-diacritic} follows one KGW-watermarked vi-S
+summary through the attack and \normguard{}. Restoration is imperfect (\textit{Tiên Giang}, \textit{da}), but
+the watermark survives because KGW only needs a majority of the original tokens; Binoculars does not fully
+recover, which is why its vi-S AUROC stays at .70 after \normguard{} (Table~\ref{tab:attacks-vi}).
+
+\begin{table}[!h]
+\centering\scriptsize
+\begin{tabular}{@{}p{0.15\columnwidth}rrp{0.53\columnwidth}@{}}
+\toprule
+version & Bino & $z$ & text (first words) \\
+\midrule
+clean & $-0.69$ & 7.28 & Bài báo này phản ánh sự thật về thảm sát xảy ra tại tỉnh Tiền Giang \ldots\ Hai người đàn ông đã bị sát hại \ldots \\
+no-diacr. & $-1.00$ & $-0.91$ & Bai bao nay phan anh su that ve tham sat xay ra tai tinh Tien Giang \ldots\ Hai nguoi dan ong da bi sat hai \ldots \\
+\normguard{} & $-0.91$ & 7.01 & Bài báo này phản ánh sự thật về thảm sát xảy ra tại tỉnh \textcolor{red}{Tiên} Giang \ldots\ Hai người đàn ông \textcolor{red}{da} bị sát hại \ldots \\
+\bottomrule
+\end{tabular}
+\caption{One machine text under diacritic removal and after \normguard{} (errors in red).}
+\label{tab:qual-diacritic}
+\end{table}
+
+\paragraph{Why short texts escape the watermark.} On clean watermarked text, KGW misses mostly short texts:
+missed vi-S texts have 32 words on average vs.\ 69 for detected ones (en-S: 39 vs.\ 66). Several misses are
+not even real outputs---e.g.\ the en-L refusal \textit{``I'm sorry, but I can't assist with that.''}
+($z{=}1.5$) or a vi-S headline-only answer ($z{=}0.8$).
+
+\paragraph{Errors of fusion + \normguard{}.} Error rates by dataset, label and attack:
+\begin{center}\scriptsize\setlength\tabcolsep{3pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+ & & clean & homogl. & zero-w. & missp. & no-diacr. & paraphr. \\
+\midrule
+vi-S & human & .05 & .05 & .05 & .01 & .03 & .42 \\
+vi-S & machine & .06 & .06 & .06 & .38 & .13 & .08 \\
+vi-L & human & .00 & .00 & .00 & .00 & .00 & .19 \\
+vi-L & machine & .00 & .00 & .00 & .69 & .17 & .01 \\
+en-S & human & .11 & .11 & .11 & .04 & -- & .09 \\
+en-S & machine & .11 & .11 & .11 & .32 & -- & .40 \\
+en-L & human & .00 & .00 & .00 & .00 & -- & .27 \\
+en-L & machine & .00 & .00 & .00 & .49 & -- & .32 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Typical false negatives are misspelled texts, where the attack creates valid but wrong Vietnamese syllables
+(\textit{``Viện \textcolor{red}{Kha} Học \textcolor{red}{Cng ngệ}''}, \textit{``bị cáo \textcolor{red}{bucộ} \textcolor{red}{đả} tự sát''}),
+and diacritic-free texts whose restoration fails on rare words (\textit{``nghi ngáo \textcolor{red}{da dọa}''}
+for \textit{``nghi ngáo đá dọa''}). Typical false positives are paraphrased human news, which the paraphrasing
+LLM has rewritten in its own style. On human vi-S text \normguard{}'s restoration reaches 93.9\% word accuracy;
+most errors are proper names (\textit{Dinh}$\rightarrow$\textit{Dình}) and words that are ambiguous without
+context (\textit{chua}$\rightarrow$\textit{chứa}).

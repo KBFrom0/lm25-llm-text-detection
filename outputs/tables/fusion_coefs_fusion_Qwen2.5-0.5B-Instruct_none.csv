@@ -1,0 +1,5 @@
+dataset,defense,wm_KGW,zs_binoculars_Qwen2.5-0.5B,zs_fastdetectgpt_Qwen2.5-0.5B,sup_xlm-roberta-base_aug,log_words
+vi_short,none,0.301,-1.813,2.44,2.047,-0.008
+vi_long,none,0.262,1.053,2.263,4.221,-0.77
+en_short,none,0.774,0.743,0.009,1.446,1.473
+en_long,none,0.738,0.7,1.739,4.26,-3.992

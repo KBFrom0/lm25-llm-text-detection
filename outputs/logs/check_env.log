@@ -1,0 +1,29 @@
+== Libraries ==
+  torch          2.11.0+cu128
+  transformers   4.57.6
+  datasets       5.0.1
+  accelerate     1.16.0
+  bitsandbytes   0.51.0
+  evaluate       0.4.6
+  bert_score     0.3.12
+  sklearn        1.9.1
+  pandas         3.1.2
+  underthesea    9.5.0
+== GPU ==
+  CUDA available: True
+  NVIDIA GeForce RTX 4050 Laptop GPU, 6.0 GiB
+== Watermark round-trip (Qwen/Qwen2.5-0.5B-Instruct) ==
+
+  [KGW] generated in 8.3s
+  watermarked  : 'Trên cơ sở hiểu biết về tác động tích cực của đọc sách đối với con người, tôi sẽ viết một đoạn văn ngắn cho bạn:\n\n"Chúng ta luôn nghe lời khuyên rằng "học là đi'
+  -> detect    : {'is_watermarked': True, 'score': 8.110396013138502}
+  unwatermarked: 'Tại sao sinh viên cần đọc sách? Một số lý do chính như sau:\n\n1. Dạy con người cách nghĩ và cảm nhận: Trong quá trình đọc sách, sinh viên có cơ hội học hỏi từ nh'
+  -> detect    : {'is_watermarked': False, 'score': -2.7034653377128337}
+
+  [Unbiased] generated in 7.3s
+  watermarked  : 'Trong thế kỷ 21, học thuật ngày càng phát triển và đổi mới với sự tham gia tích cực của nhiều người, sách là không thể thiếu trong cuộc sống hàng ngày của chúng'
+  -> detect    : {'is_watermarked': True, 'score': 2.2494402174277894e-12}
+  unwatermarked: 'Tại sao sinh viên cần đọc sách? Một số lý do chính như sau:\n\n1. Dạy con người cách nghĩ và cảm nhận: Trong quá trình đọc sách, sinh viên có cơ hội học hỏi từ nh'
+  -> detect    : {'is_watermarked': False, 'score': 9.844964027404785}
+
+  peak GPU memory: 2.60 GiB

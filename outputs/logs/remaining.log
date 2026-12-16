@@ -1,0 +1,215 @@
+skipping Unbiased under defense normguard
+SCORING_DONE
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 3fcc3c4e-a39c-4729-a2e3-7077c952caf6)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/tokenizer_config.json
+Retrying in 1s [Retry 1/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 86e0bf88-4f4f-4a45-86bc-d9794838ea8f)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/tokenizer_config.json
+Retrying in 2s [Retry 2/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 63cf7770-c43f-4500-9e6e-17aa95c3c568)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/tokenizer_config.json
+Retrying in 4s [Retry 3/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 081e7187-3e81-4dcc-9a4a-6ee4a7d6a94a)')' thrown while requesting GET https://huggingface.co/xlm-roberta-base/resolve/main/tokenizer_config.json
+Retrying in 1s [Retry 1/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: bb803b58-bf35-4d95-9058-2829a3322241)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 4a82c598-b0a8-4621-ad69-5458b83d7021)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/config.json
+Retrying in 2s [Retry 2/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: f787763c-29a1-4e47-a3de-5e1f263d9f82)')' thrown while requesting GET https://huggingface.co/xlm-roberta-base/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 54668a65-6527-4714-b893-fa741d5ad8d3)')' thrown while requesting GET https://huggingface.co/xlm-roberta-base/resolve/main/config.json
+Retrying in 2s [Retry 2/5].
+Some weights of XLMRobertaForSequenceClassification were not initialized from the model checkpoint at xlm-roberta-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+sup_xlm-roberta-base_clean: 7923 train rows (6523 machine)
+epoch 0: dev AUROC 0.9950
+epoch 1: dev AUROC 0.9940
+epoch 2: dev AUROC 0.9954
+scored   9633 rows  Qwen2.5-0.5B-Instruct/vi_short [none]
+scored   9077 rows  Qwen2.5-0.5B-Instruct/vi_long [none]
+scored   2000 rows  ood/ood_sailor [none]
+scored   1999 rows  ood/ood_gemma [none]
+scored   1000 rows  ood/ood_iccies [none]
+scored   4998 rows  Qwen2.5-0.5B-Instruct/vi_short [normguard]
+scored   5013 rows  Qwen2.5-0.5B-Instruct/vi_long [normguard]
+scored   2000 rows  ood/ood_sailor [normguard]
+scored   1999 rows  ood/ood_gemma [normguard]
+scored   1000 rows  ood/ood_iccies [normguard]
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 4d385341-1dc7-48cc-ad84-20fef36e9c79)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/tokenizer_config.json
+Retrying in 1s [Retry 1/5].
+Some weights of XLMRobertaForSequenceClassification were not initialized from the model checkpoint at xlm-roberta-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 234, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 228, in main
+    log = run_transformer(train, dev_rows(gen_tag, args.lang, args.train_defense), args, score_fn)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 89, in run_transformer
+    model = AutoModelForSequenceClassification.from_pretrained(args.model, num_labels=2).to(device)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\modeling_utils.py", line 4343, in to
+    return super().to(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1384, in to
+    return self._apply(convert)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 934, in _apply
+    module._apply(fn)
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 934, in _apply
+    module._apply(fn)
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 934, in _apply
+    module._apply(fn)
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 965, in _apply
+    param_applied = fn(param)
+                    ^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1370, in convert
+    return t.to(
+           ^^^^^
+torch.AcceleratorError: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+sup_xlm-roberta-base_aug: 7923 train rows (6523 machine)
+=== attempt 1 failed, retrying in 30s ===
+skipping Unbiased under defense normguard
+SCORING_DONE
+sup_xlm-roberta-base_clean [vi]: all rows already scored, skipping
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 176b2193-b76f-4085-b3a3-953b1135e155)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/tokenizer_config.json
+Retrying in 1s [Retry 1/5].
+Some weights of XLMRobertaForSequenceClassification were not initialized from the model checkpoint at xlm-roberta-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+sup_xlm-roberta-base_aug: 7923 train rows (6523 machine)
+epoch 0: dev AUROC 0.9941
+epoch 1: dev AUROC 0.9961
+epoch 2: dev AUROC 0.9968
+scored   9633 rows  Qwen2.5-0.5B-Instruct/vi_short [none]
+scored   9077 rows  Qwen2.5-0.5B-Instruct/vi_long [none]
+scored   2000 rows  ood/ood_sailor [none]
+scored   1999 rows  ood/ood_gemma [none]
+scored   1000 rows  ood/ood_iccies [none]
+scored   4998 rows  Qwen2.5-0.5B-Instruct/vi_short [normguard]
+scored   5013 rows  Qwen2.5-0.5B-Instruct/vi_long [normguard]
+scored   2000 rows  ood/ood_sailor [normguard]
+scored   1999 rows  ood/ood_gemma [normguard]
+scored   1000 rows  ood/ood_iccies [normguard]
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 21855691-8f0c-4349-a025-9ef87f18c513)')' thrown while requesting HEAD https://huggingface.co/xlm-roberta-base/resolve/main/tokenizer_config.json
+Retrying in 1s [Retry 1/5].
+Some weights of XLMRobertaForSequenceClassification were not initialized from the model checkpoint at xlm-roberta-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+sup_xlm-roberta-base_clean: 4177 train rows (3477 machine)
+epoch 0: dev AUROC 0.9823
+epoch 1: dev AUROC 0.9876
+epoch 2: dev AUROC 0.9867
+scored   4022 rows  Qwen2.5-0.5B-Instruct/en_short [none]
+scored   4041 rows  Qwen2.5-0.5B-Instruct/en_long [none]
+scored   1703 rows  Qwen2.5-0.5B-Instruct/en_short [normguard]
+scored   1783 rows  Qwen2.5-0.5B-Instruct/en_long [normguard]
+Some weights of XLMRobertaForSequenceClassification were not initialized from the model checkpoint at xlm-roberta-base and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+sup_xlm-roberta-base_aug: 4177 train rows (3477 machine)
+epoch 0: dev AUROC 0.9726
+epoch 1: dev AUROC 0.9886
+epoch 2: dev AUROC 0.9867
+scored   4022 rows  Qwen2.5-0.5B-Instruct/en_short [none]
+scored   4041 rows  Qwen2.5-0.5B-Instruct/en_long [none]
+scored   1703 rows  Qwen2.5-0.5B-Instruct/en_short [normguard]
+scored   1783 rows  Qwen2.5-0.5B-Instruct/en_long [normguard]
+Some weights of RobertaForSequenceClassification were not initialized from the model checkpoint at vinai/phobert-base-v2 and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\linear.py:134: UserWarning: gemm_and_bias error: CUBLAS_STATUS_INTERNAL_ERROR when calling cublasLtMatmul with transpose_mat1 1 transpose_mat2 0 m 768 n 16 k 768 mat1_ld 768 mat2_ld 768 result_ld 768 abType 14 cType 14 computeType 68 scaleType 0. Will attempt to recover by calling unfused cublas path. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\cuda\CUDABlas.cpp:1792.)
+  return F.linear(input, self.weight, self.bias)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 234, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 228, in main
+    log = run_transformer(train, dev_rows(gen_tag, args.lang, args.train_defense), args, score_fn)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 128, in run_transformer
+    logits = model(**{k: v for k, v in batch.items() if k != "labels"}).logits.float()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\roberta\modeling_roberta.py", line 1200, in forward
+    logits = self.classifier(sequence_output)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\transformers\models\roberta\modeling_roberta.py", line 1441, in forward
+    x = self.dense(x)
+        ^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\nn\modules\linear.py", line 134, in forward
+    return F.linear(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: unknown error
+Search for `cudaErrorUnknown' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+sup_phobert-base-v2_clean: 7923 train rows (6523 machine)
+=== attempt 2 failed, retrying in 30s ===
+skipping Unbiased under defense normguard
+SCORING_DONE
+sup_xlm-roberta-base_clean [vi]: all rows already scored, skipping
+sup_xlm-roberta-base_aug [vi]: all rows already scored, skipping
+sup_xlm-roberta-base_clean [en]: all rows already scored, skipping
+sup_xlm-roberta-base_aug [en]: all rows already scored, skipping
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 8e4d20bd-ee10-47b1-ab32-df090afabba5)')' thrown while requesting HEAD https://huggingface.co/vinai/phobert-base-v2/resolve/main/tokenizer_config.json
+Retrying in 1s [Retry 1/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: ea6c7050-ddee-44d6-a0fc-b87f604d41f0)')' thrown while requesting HEAD https://huggingface.co/vinai/phobert-base-v2/resolve/main/tokenizer_config.json
+Retrying in 2s [Retry 2/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 3af2c360-8911-460b-8b58-2fc31344272c)')' thrown while requesting HEAD https://huggingface.co/vinai/phobert-base-v2/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 63809890-9415-4ca2-83cb-6452e275ce31)')' thrown while requesting HEAD https://huggingface.co/vinai/phobert-base-v2/resolve/main/config.json
+Retrying in 2s [Retry 2/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: d63e75ba-8adc-4850-9314-085ed02b808e)')' thrown while requesting HEAD https://huggingface.co/vinai/phobert-base-v2/resolve/main/config.json
+Retrying in 4s [Retry 3/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 21000ece-4971-402f-b762-ef2414eeb245)')' thrown while requesting HEAD https://huggingface.co/vinai/phobert-base-v2/resolve/main/config.json
+Retrying in 8s [Retry 4/5].
+'(ProtocolError('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None)), '(Request ID: 1ca32416-d379-4053-8b98-211d4c371b83)')' thrown while requesting HEAD https://huggingface.co/vinai/phobert-base-v2/resolve/main/config.json
+Retrying in 8s [Retry 5/5].
+Some weights of RobertaForSequenceClassification were not initialized from the model checkpoint at vinai/phobert-base-v2 and are newly initialized: ['classifier.dense.bias', 'classifier.dense.weight', 'classifier.out_proj.bias', 'classifier.out_proj.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 234, in <module>
+    main()
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 228, in main
+    log = run_transformer(train, dev_rows(gen_tag, args.lang, args.train_defense), args, score_fn)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 133, in run_transformer
+    p = predict([r["text"] for r in dev])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\KhoaBlue\miniconda3\envs\lm25\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\NLP\FinalProject\FinalSubmission\src\detectors\supervised.py", line 119, in predict
+    probs += torch.softmax(logits, -1)[:, 1].tolist()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: unknown error
+Search for `cudaErrorUnknown' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+sup_phobert-base-v2_clean: 7923 train rows (6523 machine)
+=== attempt 3 failed, retrying in 30s ===
