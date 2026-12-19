@@ -18,7 +18,7 @@ import torch.nn.functional as F
 from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from src.detectors.common import ScoreWriter, load_rows
+from src.detectors.common import ScoreWriter, cross_generator_scores, load_rows
 from src.utils import CONFIG, ZS_PAIRS, ZS_PRIMARY, get_device, ood_tag
 
 METRICS = ["loglik", "logrank", "neg_entropy", "fastdetectgpt", "binoculars"]
@@ -77,6 +77,7 @@ def main():
     ap.add_argument("--defense", default="none")
     ap.add_argument("--batch_size", type=int, default=2)
     ap.add_argument("--ood", action="store_true", help="score data/processed/ood_*.jsonl instead of the pool")
+    ap.add_argument("--no_reuse", action="store_true", help="do not reuse scores of identical texts from other generators")
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
     args.observer = args.observer or ZS_PAIRS[args.pair][0]
@@ -101,6 +102,20 @@ def main():
 
     for ds, rows in jobs:
         writers = {m: ScoreWriter(gen_tag, ds, f"zs_{m}_{suffix}", args.defense) for m in METRICS}
+        # human texts and OOD sets are identical for every generator: reuse their scores (same pair) instead
+        # of re-running both models on them (--no_reuse to disable)
+        if not args.no_reuse:
+            reused = 0
+            for m, w in writers.items():
+                prev = cross_generator_scores(gen_tag, ds, f"zs_{m}_{suffix}", args.defense)
+                for r in rows:
+                    s = prev.get((r["uid"], r["text"]))
+                    if s is not None and r["uid"] not in w.done:
+                        w.write(r["uid"], s)
+                        reused += 1
+                w.f.flush()
+            if reused:
+                print(f"{ds}: reused {reused // len(METRICS)} texts scored for other generators", flush=True)
         # every writer must see the rows itself, so each metric file gets the reused (unchanged-text) scores
         todo = {r["uid"]: r for w in writers.values() for r in w.todo(rows)}
         todo = sorted(todo.values(), key=lambda r: len(r["text"]))

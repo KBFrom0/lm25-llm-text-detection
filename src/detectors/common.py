@@ -77,3 +77,42 @@ class ScoreWriter:
 
     def close(self):
         self.f.close()
+
+
+def cross_generator_scores(gen_tag, ds, detector, defense="none"):
+    """{(uid, text): score} from OTHER generators' score files, for generator-independent detectors only
+    (zero-shot detectors score a text with fixed observer/performer models, so a text scores the same
+    whichever generator's pool it sits in). Covers human rows (same uid and text in every pool, including
+    their rule-based attacks) and the OOD sets. Matching on the text as well as the uid means a text that
+    differs (e.g. another generator's paraphrase of a human text) is always rescored."""
+    ood = gen_tag.startswith("ood_")
+    out = {}
+    root = OUTPUTS / "scores"
+    if not root.exists():
+        return out
+    for d in sorted(root.iterdir()):
+        if not d.is_dir() or d.name == gen_tag or d.name.startswith("ood_") != ood:
+            continue
+        scores = load_scores(d.name, ds, detector, defense)
+        if not scores:
+            continue
+        if ood:
+            texts = {r["uid"]: r["text"] for r in load_ood_rows(ds, defense)}
+        else:
+            other = d.name
+            src = DATA / "attacked" / other / f"{ds}.jsonl"
+            if not src.exists():
+                continue
+            human = {r["uid"]: r for r in read_jsonl(src) if r["generator"] == "human"}
+            if defense != "none":
+                dpath = DATA / "attacked" / other / f"{ds}__{defense}.jsonl"
+                if not dpath.exists():
+                    continue
+                texts = {r["uid"]: r["text"] for r in read_jsonl(dpath) if r["uid"] in human}
+            else:
+                texts = {u: r["text"] for u, r in human.items()}
+        for uid, s in scores.items():
+            t = texts.get(uid)
+            if t is not None:
+                out.setdefault((uid, t), s)
+    return out

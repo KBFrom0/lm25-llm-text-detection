@@ -93,6 +93,8 @@ def load_watermark(algorithm: str, model, tokenizer, **gen_kwargs):
         device=model.device,
         **gen_kwargs,
     )
+    from src.fast_watermark import install as _install_fast_wm
+    _install_fast_wm()                     # batched/cached hot paths; same outputs (LM25_FAST_WM=0 disables)
     with _in_markllm_dir():
         wm = AutoWatermark.load(
             algorithm,

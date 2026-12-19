@@ -36,6 +36,7 @@ def main():
     ap.add_argument("--splits", nargs="+", default=["test", "dev"])
     ap.add_argument("--train_frac", type=float, default=0.3, help="fraction of train rows to also paraphrase")
     ap.add_argument("--batch_size", type=int, default=24)
+    ap.add_argument("--no_reuse", action="store_true", help="paraphrase human texts again for this generator")
     args = ap.parse_args()
 
     gen_tag = args.gen_model.split("/")[-1]
@@ -51,6 +52,23 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         repair_jsonl_tail(path)
         done = {r["uid"] for r in read_jsonl(path)} if path.exists() else set()
+        # human texts are the same for every generator: reuse another generator's paraphrase of them
+        # (same paraphraser) instead of paraphrasing them again (--no_reuse to disable)
+        if not args.no_reuse:
+            need = {r["uid"]: r for r in rows if r["generator"] == "human" and r["uid"] not in done}
+            reused = []
+            for other in sorted((DATA / "attacked").glob(f"*/paraphrase_{ds}.jsonl")):
+                if other == path or not need:
+                    continue
+                for p in read_jsonl(other):
+                    if p["uid"] in need and p.get("paraphraser") == args.paraphraser:
+                        reused.append(p)
+                        del need[p["uid"]]
+            if reused:
+                with open(path, "a", encoding="utf-8") as f:
+                    f.writelines(json.dumps(p, ensure_ascii=False) + "\n" for p in reused)
+                done |= {p["uid"] for p in reused}
+                print(f"{ds}: reused {len(reused)} human paraphrases from other generators", flush=True)
         rows = sorted([r for r in rows if r["uid"] not in done], key=lambda r: len(r["text"]))
         with open(path, "a", encoding="utf-8") as f:
             for b, start in enumerate(tqdm(range(0, len(rows), args.batch_size), desc=f"paraphrase {ds}")):

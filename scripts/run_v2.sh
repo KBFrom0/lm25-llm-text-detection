@@ -11,11 +11,15 @@ GEN=${1:?usage: bash scripts/run_v2.sh <generator, e.g. Qwen/Qwen2.5-7B-Instruct
 TAG=${GEN##*/}
 PY=${PY:-python}
 GEN_BS=${GEN_BS:-32}                                  # generation batch (7B on L4: 32 fits; lower if OOM)
+GEN_BS_SMALL=${GEN_BS_SMALL:-$GEN_BS}                 # batch for generators <= 3B (more rows per decode step)
+case "$TAG" in *-0.5B-*|*-1.5B-*|*-3B-*) GEN_BS=$GEN_BS_SMALL ;; esac
 PARA_MODEL=${PARA_MODEL:-Qwen/Qwen2.5-7B-Instruct}   # paraphraser (paper: Mistral-7B; Qwen covers Vietnamese)
 PARA_BS=${PARA_BS:-16}
 ZS_RUN=${ZS_RUN:-"gemma-2-2b Qwen2.5-0.5B"}           # zero-shot pairs (src/utils.py ZS_PAIRS); first = primary
 ZS_BS=${ZS_BS:-4}
 ORACLE=${ORACLE:-Qwen/Qwen2.5-7B}                     # perplexity oracle for RQ1
+# USE_TF=0: Colab ships TensorFlow and transformers would import it in every step (the absl/oneDNN log lines)
+export USE_TF=0 USE_FLAX=0 TF_CPP_MIN_LOG_LEVEL=3
 export PYTHONIOENCODING=utf-8 PYTHONUNBUFFERED=1 TQDM_DISABLE=${TQDM_DISABLE:-1} HF_HUB_DISABLE_SYMLINKS_WARNING=1
 export LM25_ZS_PRIMARY=${LM25_ZS_PRIMARY:-${ZS_RUN%% *}}
 
