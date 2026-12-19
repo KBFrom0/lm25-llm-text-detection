@@ -3,29 +3,45 @@
 Scores are stored with the convention  higher score => more likely machine / watermarked.
   outputs/scores/<gen_tag>/<dataset>__<detector>__<defense>.jsonl   {uid, score}
 """
+
 import json
 
 from src.utils import DATA, OUTPUTS, read_jsonl, repair_jsonl_tail
 
 
 def load_rows(gen_tag, ds, splits=("dev", "test"), defense="none", where=None):
-    rows = [r for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl") if r["split"] in splits]
+    rows = [
+        r
+        for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl")
+        if r["split"] in splits
+    ]
     if where is not None:
         rows = [r for r in rows if where(r)]
     if defense != "none":
-        defended = {r["uid"]: r["text"] for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}__{defense}.jsonl")}
+        defended = {
+            r["uid"]: r["text"]
+            for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}__{defense}.jsonl")
+        }
         missing = [r["uid"] for r in rows if r["uid"] not in defended]
         if missing:
-            raise RuntimeError(f"{len(missing)} rows have no '{defense}' text; run src.defenses.apply first")
+            raise RuntimeError(
+                f"{len(missing)} rows have no '{defense}' text; run src.defenses.apply first"
+            )
         rows = [dict(r, text=defended[r["uid"]]) for r in rows]
     return rows
 
 
 def load_ood_rows(name, defense="none"):
     """External test sets (data/processed/ood_*.jsonl); uid = id, no attacks."""
-    rows = [dict(r, uid=r["id"], attack="none", watermark="none") for r in read_jsonl(DATA / "processed" / f"{name}.jsonl")]
+    rows = [
+        dict(r, uid=r["id"], attack="none", watermark="none")
+        for r in read_jsonl(DATA / "processed" / f"{name}.jsonl")
+    ]
     if defense != "none":
-        defended = {r["uid"]: r["text"] for r in read_jsonl(DATA / "processed" / f"{name}__{defense}.jsonl")}
+        defended = {
+            r["uid"]: r["text"]
+            for r in read_jsonl(DATA / "processed" / f"{name}__{defense}.jsonl")
+        }
         rows = [dict(r, text=defended.get(r["uid"], r["text"])) for r in rows]
     return rows
 
@@ -55,7 +71,10 @@ class ScoreWriter:
         if defense != "none" and not gen_tag.startswith("ood"):
             base = load_scores(gen_tag, ds, detector, "none")
             if base:
-                orig = {r["uid"]: r["text"] for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl")}
+                orig = {
+                    r["uid"]: r["text"]
+                    for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl")
+                }
                 self.reuse = {uid: (orig.get(uid), s) for uid, s in base.items()}
 
     def todo(self, rows):
@@ -72,7 +91,10 @@ class ScoreWriter:
         return out
 
     def write(self, uid, score, **extra):
-        self.f.write(json.dumps(dict(uid=uid, score=float(score), **extra), ensure_ascii=False) + "\n")
+        self.f.write(
+            json.dumps(dict(uid=uid, score=float(score), **extra), ensure_ascii=False)
+            + "\n"
+        )
         self.done.add(uid)
 
     def close(self):
@@ -108,7 +130,9 @@ def cross_generator_scores(gen_tag, ds, detector, defense="none"):
                 dpath = DATA / "attacked" / other / f"{ds}__{defense}.jsonl"
                 if not dpath.exists():
                     continue
-                texts = {r["uid"]: r["text"] for r in read_jsonl(dpath) if r["uid"] in human}
+                texts = {
+                    r["uid"]: r["text"] for r in read_jsonl(dpath) if r["uid"] in human
+                }
             else:
                 texts = {u: r["text"] for u, r in human.items()}
         for uid, s in scores.items():

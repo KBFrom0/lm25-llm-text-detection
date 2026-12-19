@@ -2,6 +2,7 @@
 
 Usage:  python scripts/check_env.py [--model Qwen/Qwen2.5-0.5B-Instruct] [--algos KGW Unbiased]
 """
+
 import argparse
 import importlib
 import sys
@@ -15,8 +16,18 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from src.utils import get_device, load_watermark, set_seed
 
-LIBS = ["torch", "transformers", "datasets", "accelerate", "bitsandbytes",
-        "evaluate", "bert_score", "sklearn", "pandas", "underthesea"]
+LIBS = [
+    "torch",
+    "transformers",
+    "datasets",
+    "accelerate",
+    "bitsandbytes",
+    "evaluate",
+    "bert_score",
+    "sklearn",
+    "pandas",
+    "underthesea",
+]
 
 PROMPT = "Viết một đoạn văn ngắn về tầm quan trọng của việc đọc sách đối với sinh viên."
 
@@ -43,9 +54,14 @@ def check_watermark(model_name, algos):
     print(f"== Watermark round-trip ({model_name}) ==")
     device = get_device()
     tok = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=torch.float16).to(device)
-    prompt = tok.apply_chat_template([{"role": "user", "content": PROMPT}],
-                                     tokenize=False, add_generation_prompt=True)
+    model = AutoModelForCausalLM.from_pretrained(
+        model_name, torch_dtype=torch.float16
+    ).to(device)
+    prompt = tok.apply_chat_template(
+        [{"role": "user", "content": PROMPT}],
+        tokenize=False,
+        add_generation_prompt=True,
+    )
     for algo in algos:
         set_seed(42)
         wm = load_watermark(algo, model, tok, max_new_tokens=150, do_sample=True)
@@ -53,14 +69,18 @@ def check_watermark(model_name, algos):
         wm_text = wm.generate_watermarked_text(prompt)
         plain_text = wm.generate_unwatermarked_text(prompt)
         # MarkLLM returns prompt + continuation; keep only the continuation.
-        wm_text, plain_text = (s.split("assistant\n")[-1].strip() for s in (wm_text, plain_text))
+        wm_text, plain_text = (
+            s.split("assistant\n")[-1].strip() for s in (wm_text, plain_text)
+        )
         print(f"\n  [{algo}] generated in {time.time() - t:.1f}s")
         print(f"  watermarked  : {wm_text[:160]!r}")
         print(f"  -> detect    : {wm.detect_watermark(wm_text)}")
         print(f"  unwatermarked: {plain_text[:160]!r}")
         print(f"  -> detect    : {wm.detect_watermark(plain_text)}")
     if torch.cuda.is_available():
-        print(f"\n  peak GPU memory: {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB")
+        print(
+            f"\n  peak GPU memory: {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB"
+        )
 
 
 if __name__ == "__main__":

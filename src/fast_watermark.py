@@ -24,6 +24,7 @@ Check against stock MarkLLM on a GPU with:  python scripts/check_fast_wm.py
 
 Parts of this file adapt MarkLLM (THU-BPM, Apache-2.0).
 """
+
 import os
 from collections import OrderedDict
 
@@ -58,7 +59,7 @@ class GreenCache:
         self.utils.rng.manual_seed(seed)
         perm = torch.randperm(self.vocab, device=self.device, generator=self.utils.rng)
         m = torch.zeros(self.vocab, dtype=torch.bool, device=self.device)
-        m[perm[:self.green]] = True
+        m[perm[: self.green]] = True
         self.masks[seed] = m
         if len(self.masks) > self.size:
             self.masks.popitem(last=False)
@@ -82,7 +83,7 @@ def _kgw_seed_fn(utils):
     V, key, pl = cfg.vocab_size, cfg.hash_key, cfg.prefix_length
     scheme = cfg.f_scheme
 
-    def f(toks):                       # toks = the last `pl` tokens, oldest first
+    def f(toks):  # toks = the last `pl` tokens, oldest first
         if scheme == "time":
             r = 1
             for t in toks:
@@ -91,7 +92,7 @@ def _kgw_seed_fn(utils):
         if scheme == "additive":
             return prf[sum(toks) % V]
         if scheme == "skip":
-            return prf[toks[0]]          # input_ids[-prefix_length]
+            return prf[toks[0]]  # input_ids[-prefix_length]
         if scheme == "min":
             return min(prf[t] for t in toks)
         raise ValueError(scheme)
@@ -110,13 +111,16 @@ def _prev_token_seed_fn(utils):
         for t in toks:
             r *= t
         return key * (r % V)
+
     return seed
 
 
 def _seed_fn(utils):
     fn = getattr(utils, "_lm25_seed_fn", "unset")
     if fn == "unset":
-        fn = _kgw_seed_fn(utils) if hasattr(utils, "prf") else _prev_token_seed_fn(utils)
+        fn = (
+            _kgw_seed_fn(utils) if hasattr(utils, "prf") else _prev_token_seed_fn(utils)
+        )
         utils._lm25_seed_fn = fn
     return fn
 
@@ -124,7 +128,7 @@ def _seed_fn(utils):
 # ----------------------------------------------------------------------------- generation
 def _batch_green_mask(utils, input_ids):
     pl = utils.config.prefix_length
-    tails = input_ids[:, -pl:].tolist()                       # one sync for the whole batch
+    tails = input_ids[:, -pl:].tolist()  # one sync for the whole batch
     seed, cache = _seed_fn(utils), _cache(utils)
     return torch.stack([cache.mask(seed(t)) for t in tails])
 
@@ -136,12 +140,15 @@ def _make_call(original, use_entropy):
         if _seed_fn(self.utils) is None or scores.shape[-1] != self.config.vocab_size:
             return original(self, input_ids, scores)
         mask = _batch_green_mask(self.utils, input_ids)
-        if use_entropy:                                       # SWEET: only bias high-entropy steps
+        if use_entropy:  # SWEET: only bias high-entropy steps
             raw_probs = torch.softmax(scores, dim=-1)
-            ent = -torch.where(raw_probs > 0, raw_probs * raw_probs.log(), raw_probs.new([0.0])).sum(dim=-1)
+            ent = -torch.where(
+                raw_probs > 0, raw_probs * raw_probs.log(), raw_probs.new([0.0])
+            ).sum(dim=-1)
             mask = mask * (ent > self.config.entropy_threshold).view(-1, 1)
         # same values as MarkLLM's  scores[mask] = scores[mask] + delta
         return torch.where(mask, scores + self.config.delta, scores)
+
     return __call__
 
 
@@ -151,9 +158,9 @@ def _green_flags(utils, input_ids):
     pl = utils.config.prefix_length
     ids = input_ids.tolist()
     seed, cache = _seed_fn(utils), _cache(utils)
-    seeds = [seed(ids[i - pl:i]) for i in range(pl, len(ids))]
+    seeds = [seed(ids[i - pl : i]) for i in range(pl, len(ids))]
     uniq = {s: k for k, s in enumerate(dict.fromkeys(seeds))}
-    masks = torch.stack([cache.mask(s) for s in uniq])        # [U, V]
+    masks = torch.stack([cache.mask(s) for s in uniq])  # [U, V]
     rows = torch.tensor([uniq[s] for s in seeds], device=masks.device)
     toks = torch.tensor(ids[pl:], device=masks.device)
     return masks[rows, toks].tolist()
@@ -167,8 +174,10 @@ def _kgw_score(self, input_ids):
     pl = self.config.prefix_length
     n = len(input_ids) - pl
     if n < 1:
-        raise ValueError(f"Must have at least 1 token to score after the first min_prefix_len={pl} tokens "
-                         "required by the seeding scheme.")
+        raise ValueError(
+            f"Must have at least 1 token to score after the first min_prefix_len={pl} tokens "
+            "required by the seeding scheme."
+        )
     flags = _green_flags(self, input_ids)
     z = self._compute_z_score(sum(flags), n)
     return z, [-1] * pl + [int(f) for f in flags]
@@ -180,7 +189,9 @@ def _ewd_score(self, input_ids, entropy_list):
         raise _too_short()
     green_token_flags = [-1] * pl + [int(f) for f in _green_flags(self, input_ids)]
     weights = self._get_weight_from_entropy(entropy_list)
-    green_token_count = sum(weights[i] for i in range(len(green_token_flags)) if green_token_flags[i] == 1)
+    green_token_count = sum(
+        weights[i] for i in range(len(green_token_flags)) if green_token_flags[i] == 1
+    )
     z = self._compute_z_score(green_token_count, weights[pl:])
     return z, green_token_flags, weights
 
@@ -188,14 +199,25 @@ def _ewd_score(self, input_ids, entropy_list):
 def _sweet_score(self, input_ids, entropy_list):
     pl = self.config.prefix_length
     thr = self.config.entropy_threshold
-    num_tokens_scored = len(input_ids) - pl - len([e for e in entropy_list[pl:] if e <= thr])
+    num_tokens_scored = (
+        len(input_ids) - pl - len([e for e in entropy_list[pl:] if e <= thr])
+    )
     if num_tokens_scored < 1:
         raise _too_short()
     green_token_flags = [-1] * pl + [int(f) for f in _green_flags(self, input_ids)]
-    weights = [-1] * pl + [1 if entropy_list[i] > thr else 0 for i in range(pl, len(input_ids))]
-    green_token_count = sum(1 for i in range(len(green_token_flags))
-                            if green_token_flags[i] == 1 and weights[i] == 1)
-    return self._compute_z_score(green_token_count, num_tokens_scored), green_token_flags, weights
+    weights = [-1] * pl + [
+        1 if entropy_list[i] > thr else 0 for i in range(pl, len(input_ids))
+    ]
+    green_token_count = sum(
+        1
+        for i in range(len(green_token_flags))
+        if green_token_flags[i] == 1 and weights[i] == 1
+    )
+    return (
+        self._compute_z_score(green_token_count, num_tokens_scored),
+        green_token_flags,
+        weights,
+    )
 
 
 def _wrap_score(fast, original):
@@ -203,6 +225,7 @@ def _wrap_score(fast, original):
         if _seed_fn(self) is None:
             return original(self, *args, **kwargs)
         return fast(self, *args, **kwargs)
+
     return score_sequence
 
 
@@ -211,12 +234,18 @@ def _context_codes(cfg, rows):
     """rows: int64 numpy [B, T]. Same bytes as UnbiasedUtils._extract_context_code per row."""
     if cfg.prefix_length == 0:
         return [rows[i].tobytes() for i in range(rows.shape[0])]
-    return [rows[i, -cfg.prefix_length:].tobytes() for i in range(rows.shape[0])]
+    return [rows[i, -cfg.prefix_length :].tobytes() for i in range(rows.shape[0])]
 
 
 def _unb_get_seed_for_cipher(self, input_ids):
-    cols = input_ids if self.config.prefix_length == 0 else input_ids[:, -self.config.prefix_length:]
-    codes = _context_codes(self.config, cols.detach().cpu().numpy())   # one transfer for the batch
+    cols = (
+        input_ids
+        if self.config.prefix_length == 0
+        else input_ids[:, -self.config.prefix_length :]
+    )
+    codes = _context_codes(
+        self.config, cols.detach().cpu().numpy()
+    )  # one transfer for the batch
     mask, seeds = zip(*[(c in self.cc_history, self._get_rng_seed(c)) for c in codes])
     return mask, seeds
 
@@ -224,18 +253,23 @@ def _unb_get_seed_for_cipher(self, input_ids):
 def _unb_score(self, text):
     """UnbiasedUtils.score_sequence with the per-token loop done in chunks of positions."""
     import torch.nn.functional as F  # noqa: F401  (kept for parity with MarkLLM)
+
     n = self.config.n_grid
     dist = [float(i) / n for i in range(n + 1)]
     batch_query = self._from_grid([0.0], dist)
 
-    inputs = self.config.generation_tokenizer(text, return_tensors="pt", add_special_tokens=False).to(self.config.device)
+    inputs = self.config.generation_tokenizer(
+        text, return_tensors="pt", add_special_tokens=False
+    ).to(self.config.device)
     full_input_ids = inputs["input_ids"]
     dev = self.config.generation_model.device
     input_ids = inputs["input_ids"][..., :-1].to(dev)
     attention_mask = inputs["attention_mask"][..., :-1].to(dev)
-    labels = inputs["input_ids"][..., self.config.prefix_length:].to(dev)
+    labels = inputs["input_ids"][..., self.config.prefix_length :].to(dev)
 
-    outputs = self.config.generation_model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False)
+    outputs = self.config.generation_model(
+        input_ids=input_ids, attention_mask=attention_mask, use_cache=False
+    )
     logits = outputs.logits
     old_logits = torch.clone(logits)
     new_logits = torch.clone(logits)
@@ -244,24 +278,30 @@ def _unb_score(self, text):
     ids_np = input_ids[0].detach().cpu().numpy()
     positions = list(range(pl - 1, logits.size(1) - 1))
     # same context bytes as _extract_context_code(input_ids[:, :i+1][0])
-    codes = [ids_np[:i + 1].tobytes() if pl == 0 else ids_np[:i + 1][-pl:].tobytes() for i in positions]
+    codes = [
+        ids_np[: i + 1].tobytes() if pl == 0 else ids_np[: i + 1][-pl:].tobytes()
+        for i in positions
+    ]
     hist = [c in self.cc_history for c in codes]
     seeds = [self._get_rng_seed(c) for c in codes]
     V = logits.size(-1)
     for s in range(0, len(positions), UNBIASED_CHUNK):
-        pos = positions[s:s + UNBIASED_CHUNK]
-        rngs = [torch.Generator(device=logits.device).manual_seed(x) for x in seeds[s:s + UNBIASED_CHUNK]]
+        pos = positions[s : s + UNBIASED_CHUNK]
+        rngs = [
+            torch.Generator(device=logits.device).manual_seed(x)
+            for x in seeds[s : s + UNBIASED_CHUNK]
+        ]
         shuffle = self.strategy.from_random(rngs, V)
-        t = logits[0, pos[0]:pos[-1] + 1]
+        t = logits[0, pos[0] : pos[-1] + 1]
         reweighted = self.strategy.reweight_logits(shuffle, t)
         if self.config.ignore_history_detection:
-            new_logits[0, pos[0]:pos[-1] + 1] = reweighted
+            new_logits[0, pos[0] : pos[-1] + 1] = reweighted
         else:
-            m = torch.tensor(hist[s:s + UNBIASED_CHUNK], device=logits.device)
-            new_logits[0, pos[0]:pos[-1] + 1] = torch.where(m[:, None], t, reweighted)
+            m = torch.tensor(hist[s : s + UNBIASED_CHUNK], device=logits.device)
+            new_logits[0, pos[0] : pos[-1] + 1] = torch.where(m[:, None], t, reweighted)
 
-    old_logits = old_logits[:, pl - 1:]
-    new_logits = new_logits[:, pl - 1:]
+    old_logits = old_logits[:, pl - 1 :]
+    new_logits = new_logits[:, pl - 1 :]
     llr, max_llr, min_llr = self._score_llr(old_logits, new_logits, batch_query)
 
     unclipped_scores = torch.gather(llr, -1, labels.unsqueeze(-1)).squeeze(-1)
@@ -292,10 +332,18 @@ def install():
     from watermark.sweet.sweet import SWEETLogitsProcessor, SWEETUtils
     from watermark.unbiased.unbiased import UnbiasedUtils
 
-    for proc, ent in ((KGWLogitsProcessor, False), (EWDLogitsProcessor, False), (SWEETLogitsProcessor, True)):
+    for proc, ent in (
+        (KGWLogitsProcessor, False),
+        (EWDLogitsProcessor, False),
+        (SWEETLogitsProcessor, True),
+    ):
         proc._lm25_orig_call = proc.__call__
         proc.__call__ = _make_call(proc.__call__, ent)
-    for utils, fast in ((KGWUtils, _kgw_score), (EWDUtils, _ewd_score), (SWEETUtils, _sweet_score)):
+    for utils, fast in (
+        (KGWUtils, _kgw_score),
+        (EWDUtils, _ewd_score),
+        (SWEETUtils, _sweet_score),
+    ):
         utils._lm25_orig_score = utils.score_sequence
         utils.score_sequence = _wrap_score(fast, utils.score_sequence)
     UnbiasedUtils._lm25_orig_seed = UnbiasedUtils.get_seed_for_cipher
@@ -314,6 +362,7 @@ def uninstall():
     from watermark.kgw.kgw import KGWLogitsProcessor, KGWUtils
     from watermark.sweet.sweet import SWEETLogitsProcessor, SWEETUtils
     from watermark.unbiased.unbiased import UnbiasedUtils
+
     for proc in (KGWLogitsProcessor, EWDLogitsProcessor, SWEETLogitsProcessor):
         proc.__call__ = proc._lm25_orig_call
     for utils in (KGWUtils, EWDUtils, SWEETUtils, UnbiasedUtils):

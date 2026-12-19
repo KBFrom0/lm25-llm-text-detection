@@ -18,6 +18,7 @@ Usage: python -m src.detectors.fusion --gen_model Qwen/Qwen2.5-7B-Instruct [--su
        python -m src.detectors.fusion --gen_model Qwen/Qwen2.5-7B-Instruct --holdout_attack \
               --sup sup_xlm-roberta-base_clean --name fusion_loao
 """
+
 import argparse
 
 import numpy as np
@@ -32,7 +33,9 @@ from src.utils import OUTPUTS, ZS_PRIMARY, ood_tag
 
 
 def new_model():
-    return make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced"))
+    return make_pipeline(
+        StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced")
+    )
 
 
 def write_scores(writer, part, clf, cols):
@@ -45,14 +48,28 @@ def write_scores(writer, part, clf, cols):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gen_model", default="Qwen/Qwen2.5-0.5B-Instruct")
-    ap.add_argument("--datasets", nargs="+", default=["vi_short", "vi_long", "en_short", "en_long"])
+    ap.add_argument(
+        "--datasets", nargs="+", default=["vi_short", "vi_long", "en_short", "en_long"]
+    )
     ap.add_argument("--zs_suffix", default=ZS_PRIMARY)
     ap.add_argument("--sup", default="sup_xlm-roberta-base_aug")
     ap.add_argument("--defense", default="none")
-    ap.add_argument("--name", default=None, help="default: fusion (fusion_loao with --holdout_attack)")
-    ap.add_argument("--no_wm", action="store_true", help="ablation: drop watermark features")
-    ap.add_argument("--no_sup", action="store_true", help="ablation: drop supervised feature")
-    ap.add_argument("--holdout_attack", action="store_true", help="leave-one-attack-out training (see docstring)")
+    ap.add_argument(
+        "--name",
+        default=None,
+        help="default: fusion (fusion_loao with --holdout_attack)",
+    )
+    ap.add_argument(
+        "--no_wm", action="store_true", help="ablation: drop watermark features"
+    )
+    ap.add_argument(
+        "--no_sup", action="store_true", help="ablation: drop supervised feature"
+    )
+    ap.add_argument(
+        "--holdout_attack",
+        action="store_true",
+        help="leave-one-attack-out training (see docstring)",
+    )
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
     name = args.name or ("fusion_loao" if args.holdout_attack else "fusion")
@@ -70,7 +87,9 @@ def main():
         for f in feats:
             s = load_scores(gen_tag, ds, f, args.defense)
             if not s:
-                raise RuntimeError(f"missing score file for {f} on {ds} [{args.defense}]")
+                raise RuntimeError(
+                    f"missing score file for {f} on {ds} [{args.defense}]"
+                )
             df[f] = df.uid.map(s)
         df["log_words"] = np.log1p(df.text.str.split().str.len())
         cols = feats + ["log_words"]
@@ -84,11 +103,19 @@ def main():
                 clf = new_model().fit(train[cols], y(train))
                 w = ScoreWriter(gen_tag, ds, f"{name}@{attack}", args.defense)
                 keep = lambda d: d[d.attack.isin(("none", attack))]
-                write_scores(w, keep(dev), clf, cols)     # clean dev rows give the threshold
+                write_scores(
+                    w, keep(dev), clf, cols
+                )  # clean dev rows give the threshold
                 write_scores(w, keep(test), clf, cols)
                 w.close()
-                coefs.append(dict(dataset=ds, defense=args.defense, held_out=attack,
-                                  **dict(zip(cols, clf[-1].coef_[0].round(3)))))
+                coefs.append(
+                    dict(
+                        dataset=ds,
+                        defense=args.defense,
+                        held_out=attack,
+                        **dict(zip(cols, clf[-1].coef_[0].round(3))),
+                    )
+                )
             print(f"{ds}: leave-one-attack-out fusion, {len(attacks)} held-out attacks")
             continue
 
@@ -106,13 +133,23 @@ def main():
             for oname in OOD:
                 odf = pd.DataFrame(load_ood_rows(oname, args.defense))[["uid", "text"]]
                 for f in feats:
-                    odf[f] = odf.uid.map(load_scores(otag, oname, f, args.defense)) if f != "wm_KGW" else 0.0
+                    odf[f] = (
+                        odf.uid.map(load_scores(otag, oname, f, args.defense))
+                        if f != "wm_KGW"
+                        else 0.0
+                    )
                 odf["log_words"] = np.log1p(odf.text.str.split().str.len())
                 odf[cols] = odf[cols].fillna(0.0)
                 ow = ScoreWriter(otag, oname, name, args.defense)
                 write_scores(ow, odf, clf, cols)
                 ow.close()
-        coefs.append(dict(dataset=ds, defense=args.defense, **dict(zip(cols, clf[-1].coef_[0].round(3)))))
+        coefs.append(
+            dict(
+                dataset=ds,
+                defense=args.defense,
+                **dict(zip(cols, clf[-1].coef_[0].round(3))),
+            )
+        )
         print(f"{ds}: fused {len(cols)} features, dev n={len(dev)}, test n={len(test)}")
     out = OUTPUTS / "tables" / f"fusion_coefs_{name}_{gen_tag}_{args.defense}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -9,6 +9,7 @@
 
 Usage: python -m src.evaluation.make_tables --gen_model Qwen/Qwen2.5-0.5B-Instruct
 """
+
 import argparse
 from pathlib import Path
 
@@ -19,18 +20,33 @@ from src.utils import OUTPUTS
 
 REPORT = Path(__file__).resolve().parents[2] / "report" / "sections"
 DATASETS = ["vi_short", "vi_long", "en_short", "en_long"]
-DS_LABEL = {"vi_short": "vi-S", "vi_long": "vi-L", "en_short": "en-S", "en_long": "en-L"}
+DS_LABEL = {
+    "vi_short": "vi-S",
+    "vi_long": "vi-L",
+    "en_short": "en-S",
+    "en_long": "en-L",
+}
 WM = ["wm_KGW", "wm_Unbiased", "wm_EWD", "wm_SWEET"]
 
 
 def f2(x):
-    return "--" if pd.isna(x) else f"{x:.2f}".replace("0.", ".", 1) if 0 <= x < 1 else f"{x:.2f}"
+    return (
+        "--"
+        if pd.isna(x)
+        else f"{x:.2f}".replace("0.", ".", 1)
+        if 0 <= x < 1
+        else f"{x:.2f}"
+    )
 
 
 def bold_max(vals):
     m = max((v for v in vals if not pd.isna(v)), default=None)
-    return [("\\textbf{%s}" % f2(v)) if (m is not None and not pd.isna(v) and abs(v - m) < 5e-3) else f2(v)
-            for v in vals]
+    return [
+        ("\\textbf{%s}" % f2(v))
+        if (m is not None and not pd.isna(v) and abs(v - m) < 5e-3)
+        else f2(v)
+        for v in vals
+    ]
 
 
 def select(res, defense="none"):
@@ -41,18 +57,34 @@ def select(res, defense="none"):
 def table_clean(res):
     r = select(res)
     r = r[r.attack == "none"]
-    dets = main_detectors(set(r.detector), exclude=("fusion_loao",))  # log-lik. only in the appendix
-    lines = ["\\begin{tabular}{l" + "cc" * len(DATASETS) + "}", "\\toprule",
-             " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{DS_LABEL[d]}}}" for d in DATASETS) + " \\\\",
-             " & " + " & ".join(["AUC", "TPR"] * len(DATASETS)) + " \\\\", "\\midrule"]
+    dets = main_detectors(
+        set(r.detector), exclude=("fusion_loao",)
+    )  # log-lik. only in the appendix
+    lines = [
+        "\\begin{tabular}{l" + "cc" * len(DATASETS) + "}",
+        "\\toprule",
+        " & "
+        + " & ".join(f"\\multicolumn{{2}}{{c}}{{{DS_LABEL[d]}}}" for d in DATASETS)
+        + " \\\\",
+        " & " + " & ".join(["AUC", "TPR"] * len(DATASETS)) + " \\\\",
+        "\\midrule",
+    ]
     for k, d in enumerate(dets):
-        if k and d.startswith("zs_") and dets[k - 1].startswith("wm_") or \
-           k and not d.startswith(("wm_", "zs_")) and dets[k - 1].startswith("zs_"):
+        if (
+            k
+            and d.startswith("zs_")
+            and dets[k - 1].startswith("wm_")
+            or k
+            and not d.startswith(("wm_", "zs_"))
+            and dets[k - 1].startswith("zs_")
+        ):
             lines.append("\\midrule")
         cells = []
         for ds in DATASETS:
             x = r[(r.detector == d) & (r.dataset == ds)]
-            cells += [f2(x.auroc.iloc[0]), f2(x.acc_pos.iloc[0])] if len(x) else ["--", "--"]
+            cells += (
+                [f2(x.auroc.iloc[0]), f2(x.acc_pos.iloc[0])] if len(x) else ["--", "--"]
+            )
         lines.append(f"{DETECTOR_LABEL[d]} & " + " & ".join(cells) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(lines)
@@ -65,18 +97,46 @@ def table_robust(res):
         r = select(res, dfn)
         r = r[(r.attack != "none") & (r.scenario == "adv")]
         for (det, ds), g in r.groupby(["detector", "dataset"]):
-            rows.append(dict(detector=det, dataset=ds, defense=dfn, auroc=g.auroc.mean(), tpr=g["tpr@1%fpr"].mean()))
+            rows.append(
+                dict(
+                    detector=det,
+                    dataset=ds,
+                    defense=dfn,
+                    auroc=g.auroc.mean(),
+                    tpr=g["tpr@1%fpr"].mean(),
+                )
+            )
     t = pd.DataFrame(rows)
     dets = main_detectors(set(t.detector))
-    head = " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{DS_LABEL[d]}}}" for d in DATASETS) + " \\\\"
-    lines = ["\\begin{tabular}{l" + "cc" * len(DATASETS) + "}", "\\toprule", head,
-             " & " + " & ".join(["--", "NG"] * len(DATASETS)) + " \\\\", "\\midrule"]
-    cols = {(ds, dfn): [t[(t.detector == d) & (t.dataset == ds) & (t.defense == dfn)].auroc.mean() for d in dets]
-            for ds in DATASETS for dfn in ("none", "normguard")}
+    head = (
+        " & "
+        + " & ".join(f"\\multicolumn{{2}}{{c}}{{{DS_LABEL[d]}}}" for d in DATASETS)
+        + " \\\\"
+    )
+    lines = [
+        "\\begin{tabular}{l" + "cc" * len(DATASETS) + "}",
+        "\\toprule",
+        head,
+        " & " + " & ".join(["--", "NG"] * len(DATASETS)) + " \\\\",
+        "\\midrule",
+    ]
+    cols = {
+        (ds, dfn): [
+            t[(t.detector == d) & (t.dataset == ds) & (t.defense == dfn)].auroc.mean()
+            for d in dets
+        ]
+        for ds in DATASETS
+        for dfn in ("none", "normguard")
+    }
     cells = {k: bold_max(v) for k, v in cols.items()}
     for i, d in enumerate(dets):
-        lines.append(f"{DETECTOR_LABEL[d]} & " + " & ".join(cells[(ds, dfn)][i] for ds in DATASETS
-                                                           for dfn in ("none", "normguard")) + " \\\\")
+        lines.append(
+            f"{DETECTOR_LABEL[d]} & "
+            + " & ".join(
+                cells[(ds, dfn)][i] for ds in DATASETS for dfn in ("none", "normguard")
+            )
+            + " \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(lines)
 
@@ -87,21 +147,35 @@ def table_attacks(res, datasets=("vi_short", "vi_long")):
         r = select(res)
         r = r[(r.dataset == ds) & ((r.attack == "none") | (r.scenario == "adv"))]
         r_ng = select(res, "normguard")
-        r_ng = r_ng[(r_ng.dataset == ds) & ((r_ng.attack == "none") | (r_ng.scenario == "adv"))]
+        r_ng = r_ng[
+            (r_ng.dataset == ds) & ((r_ng.attack == "none") | (r_ng.scenario == "adv"))
+        ]
         attacks = [a for a in ATTACK_LABEL if a in set(r.attack)]
         dets = main_detectors(set(r.detector), loglik=True)
-        lines = [f"\\multicolumn{{{len(attacks) + 1}}}{{l}}{{\\textbf{{{DS_LABEL[ds]}}}: AUROC without / with \\normguard{{}}}} \\\\",
-                 "\\midrule", " & " + " & ".join(ATTACK_LABEL[a] for a in attacks) + " \\\\", "\\midrule"]
+        lines = [
+            f"\\multicolumn{{{len(attacks) + 1}}}{{l}}{{\\textbf{{{DS_LABEL[ds]}}}: AUROC without / with \\normguard{{}}}} \\\\",
+            "\\midrule",
+            " & " + " & ".join(ATTACK_LABEL[a] for a in attacks) + " \\\\",
+            "\\midrule",
+        ]
         for d in dets:
             cells = []
             for a in attacks:
                 x = r[(r.detector == d) & (r.attack == a)].auroc
                 y = r_ng[(r_ng.detector == d) & (r_ng.attack == a)].auroc
-                cells.append(f"{f2(x.iloc[0]) if len(x) else '--'}/{f2(y.iloc[0]) if len(y) else '--'}")
+                cells.append(
+                    f"{f2(x.iloc[0]) if len(x) else '--'}/{f2(y.iloc[0]) if len(y) else '--'}"
+                )
             lines.append(f"{DETECTOR_LABEL[d]} & " + " & ".join(cells) + " \\\\")
         out.append("\n".join(lines))
     n = 1 + len(ATTACK_LABEL)
-    return "\\begin{tabular}{l" + "c" * (n - 1) + "}\n\\toprule\n" + "\n\\midrule\n".join(out) + "\n\\bottomrule\n\\end{tabular}"
+    return (
+        "\\begin{tabular}{l"
+        + "c" * (n - 1)
+        + "}\n\\toprule\n"
+        + "\n\\midrule\n".join(out)
+        + "\n\\bottomrule\n\\end{tabular}"
+    )
 
 
 def table_ood(gen_tag):
@@ -111,18 +185,28 @@ def table_ood(gen_tag):
     r = pd.read_csv(p)
     sets = [s for s in ("ood_sailor", "ood_gemma", "ood_iccies") if s in set(r.dataset)]
     dets = main_detectors(set(r.detector), exclude=("fusion_nowm", "fusion_loao"))
-    lines = ["\\begin{tabular}{l" + "cc" * len(sets) + "}", "\\toprule",
-             " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{s[4:].capitalize()}}}" for s in sets) + " \\\\",
-             " & " + " & ".join(["AUC", "Acc"] * len(sets)) + " \\\\", "\\midrule"]
+    lines = [
+        "\\begin{tabular}{l" + "cc" * len(sets) + "}",
+        "\\toprule",
+        " & "
+        + " & ".join(f"\\multicolumn{{2}}{{c}}{{{s[4:].capitalize()}}}" for s in sets)
+        + " \\\\",
+        " & " + " & ".join(["AUC", "Acc"] * len(sets)) + " \\\\",
+        "\\midrule",
+    ]
     for d in dets:
         for dfn in ("none", "normguard"):
             x = r[(r.detector == d) & (r.defense == dfn)]
             if x.empty or (dfn == "normguard"):
-                continue      # OOD texts are clean; NormGuard leaves them (almost) unchanged
+                continue  # OOD texts are clean; NormGuard leaves them (almost) unchanged
             cells = []
             for s in sets:
                 y = x[x.dataset == s]
-                cells += [f2(y.auroc.iloc[0]), f2(y.bal_acc.iloc[0])] if len(y) else ["--", "--"]
+                cells += (
+                    [f2(y.auroc.iloc[0]), f2(y.bal_acc.iloc[0])]
+                    if len(y)
+                    else ["--", "--"]
+                )
             lines.append(f"{DETECTOR_LABEL[d]} & " + " & ".join(cells) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(lines)
@@ -135,11 +219,21 @@ def table_quality(gen_tag):
     q = pd.read_csv(p)
     wm_order = ["HUMAN", "none", "KGW", "Unbiased", "EWD", "SWEET"]
     wm_label = {"HUMAN": "human", "none": "plain"}
-    cols = [("ppl_median", "PPL", "%.1f"), ("distinct2", "D-2", "%.2f"), ("words", "words", "%.0f"),
-            ("bertscore_vs_human", "BS-h", "%.3f"), ("bertscore_vs_plain", "BS-p", "%.3f"),
-            ("lev_vs_plain", "Lev", "%.0f"), ("failed_rate", "fail", "%.3f")]
-    lines = ["\\begin{tabular}{ll" + "r" * len(cols) + "}", "\\toprule",
-             " & & " + " & ".join(c[1] for c in cols) + " \\\\", "\\midrule"]
+    cols = [
+        ("ppl_median", "PPL", "%.1f"),
+        ("distinct2", "D-2", "%.2f"),
+        ("words", "words", "%.0f"),
+        ("bertscore_vs_human", "BS-h", "%.3f"),
+        ("bertscore_vs_plain", "BS-p", "%.3f"),
+        ("lev_vs_plain", "Lev", "%.0f"),
+        ("failed_rate", "fail", "%.3f"),
+    ]
+    lines = [
+        "\\begin{tabular}{ll" + "r" * len(cols) + "}",
+        "\\toprule",
+        " & & " + " & ".join(c[1] for c in cols) + " \\\\",
+        "\\midrule",
+    ]
     for i, ds in enumerate(DATASETS):
         if i:
             lines.append("\\midrule")
@@ -149,8 +243,11 @@ def table_quality(gen_tag):
                 continue
             x = x.iloc[0]
             cells = ["--" if pd.isna(x[c]) else (f % x[c]) for c, _, f in cols]
-            lines.append(f"{DS_LABEL[ds] if wm == 'HUMAN' else ''} & {wm_label.get(wm, wm)} & "
-                         + " & ".join(cells) + " \\\\")
+            lines.append(
+                f"{DS_LABEL[ds] if wm == 'HUMAN' else ''} & {wm_label.get(wm, wm)} & "
+                + " & ".join(cells)
+                + " \\\\"
+            )
     lines += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(lines)
 
@@ -160,35 +257,58 @@ def table_fusion(gen_tag):
     if not p.exists():
         return None
     c = pd.read_csv(p)
-    feats = [("wm_KGW", "$z_\\text{KGW}$"), (zs_name("binoculars"), "Bino"),
-             (zs_name("fastdetectgpt"), "FDGPT"), ("sup_xlm-roberta-base_aug", "XLM-R"),
-             ("log_words", "$\\log|x|$")]
-    lines = ["\\begin{tabular}{l" + "r" * len(feats) + "}", "\\toprule",
-             " & " + " & ".join(f[1] for f in feats) + " \\\\", "\\midrule"]
+    feats = [
+        ("wm_KGW", "$z_\\text{KGW}$"),
+        (zs_name("binoculars"), "Bino"),
+        (zs_name("fastdetectgpt"), "FDGPT"),
+        ("sup_xlm-roberta-base_aug", "XLM-R"),
+        ("log_words", "$\\log|x|$"),
+    ]
+    lines = [
+        "\\begin{tabular}{l" + "r" * len(feats) + "}",
+        "\\toprule",
+        " & " + " & ".join(f[1] for f in feats) + " \\\\",
+        "\\midrule",
+    ]
     for _, row in c.iterrows():
-        lines.append(f"{DS_LABEL[row.dataset]} & " + " & ".join(f"{row[f]:.2f}" for f, _ in feats) + " \\\\")
+        lines.append(
+            f"{DS_LABEL[row.dataset]} & "
+            + " & ".join(f"{row[f]:.2f}" for f, _ in feats)
+            + " \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     return "\n".join(lines)
 
 
 def table_data():
     d = pd.read_csv(OUTPUTS / "tables" / "data_stats.csv")
-    d = d[d.label == "human"].pivot_table(index="dataset", columns="split", values="n", aggfunc="sum")
+    d = d[d.label == "human"].pivot_table(
+        index="dataset", columns="split", values="n", aggfunc="sum"
+    )
     return d
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gen_model", default="Qwen/Qwen2.5-0.5B-Instruct")
-    ap.add_argument("--out", default=None, help="folder for the .tex tables (default: report/sections/tables)")
+    ap.add_argument(
+        "--out",
+        default=None,
+        help="folder for the .tex tables (default: report/sections/tables)",
+    )
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
     res = pd.read_csv(OUTPUTS / "tables" / f"results_{gen_tag}.csv")
     out = Path(args.out) if args.out else REPORT / "tables"
     out.mkdir(parents=True, exist_ok=True)
-    tables = {"clean": table_clean(res), "robust": table_robust(res), "attacks_vi": table_attacks(res),
-              "ood": table_ood(gen_tag), "quality": table_quality(gen_tag),
-              "fusion_coefs": table_fusion(gen_tag)}
+    tables = {
+        "clean": table_clean(res),
+        "robust": table_robust(res),
+        "attacks_vi": table_attacks(res),
+        "ood": table_ood(gen_tag),
+        "quality": table_quality(gen_tag),
+        "fusion_coefs": table_fusion(gen_tag),
+    }
     for name, tex in tables.items():
         if tex is not None:
             (out / f"{name}.tex").write_text(tex, encoding="utf-8")

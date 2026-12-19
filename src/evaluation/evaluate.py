@@ -12,6 +12,7 @@ Scenarios
 Output: outputs/tables/results_<gen_tag>.csv  (+ results_ood.csv)
 Usage:  python -m src.evaluation.evaluate --gen_model Qwen/Qwen2.5-0.5B-Instruct
 """
+
 import argparse
 import math
 
@@ -46,8 +47,15 @@ def evaluate_watermark(meta, scores, algo):
             if len(pos) == 0 or len(neg) == 0 or (scen == "all" and attack == "none"):
                 continue
             y = np.r_[np.ones(len(pos)), np.zeros(len(neg))]
-            out.append(dict(task="watermark", subset=algo, attack=attack, scenario=scen,
-                            **binary_report(y, np.r_[pos.s, neg.s], thr)))
+            out.append(
+                dict(
+                    task="watermark",
+                    subset=algo,
+                    attack=attack,
+                    scenario=scen,
+                    **binary_report(y, np.r_[pos.s, neg.s], thr),
+                )
+            )
     return out
 
 
@@ -56,9 +64,14 @@ def evaluate_automatic(meta, scores):
     df["s"] = df.uid.map(scores)
     dev, test = df[df.split == "dev"], df[df.split == "test"]
     out = []
-    for subset, keep in (("all_machine", lambda d: d), ("plain", lambda d: d[d.watermark == "none"])):
+    for subset, keep in (
+        ("all_machine", lambda d: d),
+        ("plain", lambda d: d[d.watermark == "none"]),
+    ):
         dclean = dev[dev.attack == "none"]
-        dclean = pd.concat([dclean[dclean.label == "human"], keep(dclean[dclean.label == "machine"])])
+        dclean = pd.concat(
+            [dclean[dclean.label == "human"], keep(dclean[dclean.label == "machine"])]
+        )
         if dclean.label.nunique() < 2:
             continue
         thr = youden_threshold((dclean.label == "machine").astype(int), dclean.s)
@@ -67,11 +80,22 @@ def evaluate_automatic(meta, scores):
             pos = keep(test[(test.label == "machine") & (test.attack == attack)])
             neg_att = test[(test.label == "human") & (test.attack == attack)]
             for scen, neg in (("adv", neg_clean), ("all", neg_att)):
-                if len(pos) == 0 or len(neg) == 0 or (scen == "all" and attack == "none"):
+                if (
+                    len(pos) == 0
+                    or len(neg) == 0
+                    or (scen == "all" and attack == "none")
+                ):
                     continue
                 y = np.r_[np.ones(len(pos)), np.zeros(len(neg))]
-                out.append(dict(task="automatic", subset=subset, attack=attack, scenario=scen,
-                                **binary_report(y, np.r_[pos.s, neg.s], thr)))
+                out.append(
+                    dict(
+                        task="automatic",
+                        subset=subset,
+                        attack=attack,
+                        scenario=scen,
+                        **binary_report(y, np.r_[pos.s, neg.s], thr),
+                    )
+                )
     return out, (thr if len(out) else None)
 
 
@@ -81,8 +105,13 @@ def main():
     args = ap.parse_args()
     gen_tag = args.gen_model.split("/")[-1]
 
-    metas = {ds: pd.DataFrame(read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl"))
-             .drop(columns=["text"]) for ds in DATASETS if (DATA / "attacked" / gen_tag / f"{ds}.jsonl").exists()}
+    metas = {
+        ds: pd.DataFrame(read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl")).drop(
+            columns=["text"]
+        )
+        for ds in DATASETS
+        if (DATA / "attacked" / gen_tag / f"{ds}.jsonl").exists()
+    }
     rows, thresholds = [], {}
     for ds, det, defense in score_files(gen_tag):
         if ds not in metas:
@@ -93,14 +122,20 @@ def main():
         else:
             res, thr = evaluate_automatic(metas[ds], scores)
             thresholds[(ds, det, defense)] = thr
-        rows += [dict(gen=gen_tag, dataset=ds, detector=det, defense=defense, **r) for r in res]
+        rows += [
+            dict(gen=gen_tag, dataset=ds, detector=det, defense=defense, **r)
+            for r in res
+        ]
     out = pd.DataFrame(rows)
     # leave-one-attack-out detectors ("<name>@<attack>", see src/detectors/fusion.py): keep each model's rows for
     # its own held-out attack and report them under "<name>"; the clean rows are only that model's baseline
     if len(out) and out.detector.str.contains("@").any():
         held = out.detector.str.contains("@")
         loao = out[held].copy()
-        base, attack = loao.detector.str.split("@", n=1).str[0], loao.detector.str.split("@", n=1).str[1]
+        base, attack = (
+            loao.detector.str.split("@", n=1).str[0],
+            loao.detector.str.split("@", n=1).str[1],
+        )
         loao = loao[loao.attack == attack].assign(detector=base[loao.attack == attack])
         out = pd.concat([out[~held], loao], ignore_index=True)
     path = OUTPUTS / "tables" / f"results_{gen_tag}.csv"
@@ -118,8 +153,15 @@ def main():
         scores = load_scores(ood_tag(gen_tag), ds, det, defense)
         meta = meta[meta.id.isin(scores)]
         y = (meta.label == "machine").astype(int).values
-        ood_rows.append(dict(train_gen=gen_tag, dataset=ds, detector=det, defense=defense,
-                             **binary_report(y, meta.id.map(scores).values, thr)))
+        ood_rows.append(
+            dict(
+                train_gen=gen_tag,
+                dataset=ds,
+                detector=det,
+                defense=defense,
+                **binary_report(y, meta.id.map(scores).values, thr),
+            )
+        )
     if ood_rows:
         p = OUTPUTS / "tables" / f"results_ood_{gen_tag}.csv"
         pd.DataFrame(ood_rows).to_csv(p, index=False)

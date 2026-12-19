@@ -1,4 +1,5 @@
 """Shared helpers: project paths, seeding, jsonl I/O, MarkLLM loading."""
+
 import contextlib
 import json
 import os
@@ -22,7 +23,11 @@ CONFIG = json.loads((ROOT / "configs" / "generation.json").read_text(encoding="u
 # generator as in Uchendu (2026), who used Falcon; the Qwen pair is kept as a same-family reference.
 ZS_PAIRS = {
     "gemma-2-2b": ("google/gemma-2-2b", "google/gemma-2-2b-it", "Gemma-2"),
-    "Llama-3.2-1B": ("meta-llama/Llama-3.2-1B", "meta-llama/Llama-3.2-1B-Instruct", "Llama-3.2"),
+    "Llama-3.2-1B": (
+        "meta-llama/Llama-3.2-1B",
+        "meta-llama/Llama-3.2-1B-Instruct",
+        "Llama-3.2",
+    ),
     "Qwen2.5-0.5B": ("Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct", "Qwen"),
 }
 ZS_PRIMARY = os.environ.get("LM25_ZS_PRIMARY", CONFIG["detection"]["zs_primary"])
@@ -94,7 +99,8 @@ def load_watermark(algorithm: str, model, tokenizer, **gen_kwargs):
         **gen_kwargs,
     )
     from src.fast_watermark import install as _install_fast_wm
-    _install_fast_wm()                     # batched/cached hot paths; same outputs (LM25_FAST_WM=0 disables)
+
+    _install_fast_wm()  # batched/cached hot paths; same outputs (LM25_FAST_WM=0 disables)
     with _in_markllm_dir():
         wm = AutoWatermark.load(
             algorithm,

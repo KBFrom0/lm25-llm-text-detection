@@ -9,6 +9,7 @@ Writes outputs/tables/qualitative_<gen_tag>.md with
 
 Usage: python -m src.evaluation.examples --gen_model Qwen/Qwen2.5-0.5B-Instruct [--detector fusion]
 """
+
 import argparse
 
 import numpy as np
@@ -29,8 +30,12 @@ def short(t, n=60):
 
 
 def texts(gen_tag, ds, defense="none"):
-    rows = {r["uid"]: r for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl")}
-    if defense != "none":     # defended files hold only {uid, text}; keep the metadata of the original row
+    rows = {
+        r["uid"]: r for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}.jsonl")
+    }
+    if (
+        defense != "none"
+    ):  # defended files hold only {uid, text}; keep the metadata of the original row
         for r in read_jsonl(DATA / "attacked" / gen_tag / f"{ds}__{defense}.jsonl"):
             if r["uid"] in rows:
                 rows[r["uid"]] = dict(rows[r["uid"]], text=r["text"])
@@ -39,10 +44,20 @@ def texts(gen_tag, ds, defense="none"):
 
 def section_diacritic(gen_tag, md, ds="vi_short"):
     rows, ng = texts(gen_tag, ds), texts(gen_tag, ds, "normguard")
-    b, b_ng = load_scores(gen_tag, ds, BINO, "none"), load_scores(gen_tag, ds, BINO, "normguard")
-    k, k_ng = load_scores(gen_tag, ds, "wm_KGW", "none"), load_scores(gen_tag, ds, "wm_KGW", "normguard")
+    b, b_ng = (
+        load_scores(gen_tag, ds, BINO, "none"),
+        load_scores(gen_tag, ds, BINO, "normguard"),
+    )
+    k, k_ng = (
+        load_scores(gen_tag, ds, "wm_KGW", "none"),
+        load_scores(gen_tag, ds, "wm_KGW", "normguard"),
+    )
     md.append(f"## 1. Diacritic removal on {ds} (KGW-watermarked machine text)\n")
-    cands = [u for u, r in rows.items() if r["split"] == "test" and r["watermark"] == "KGW" and r["attack"] == "none"]
+    cands = [
+        u
+        for u, r in rows.items()
+        if r["split"] == "test" and r["watermark"] == "KGW" and r["attack"] == "none"
+    ]
     shown = 0
     for u in sorted(cands, key=lambda u: -k.get(u, 0)):
         base = u.rsplit("|", 1)[0]
@@ -50,9 +65,17 @@ def section_diacritic(gen_tag, md, ds="vi_short"):
         if ua not in rows or ua not in b:
             continue
         md.append("| version | Binoculars | KGW z | text |\n|---|---|---|---|")
-        for name, uid, txt, bs, kz in (("clean", u, rows[u]["text"], b.get(u), k.get(u)),
-                                       ("no diacritics", ua, rows[ua]["text"], b.get(ua), k.get(ua)),
-                                       ("NormGuard", ua, ng.get(ua, {}).get("text", ""), b_ng.get(ua), k_ng.get(ua))):
+        for name, uid, txt, bs, kz in (
+            ("clean", u, rows[u]["text"], b.get(u), k.get(u)),
+            ("no diacritics", ua, rows[ua]["text"], b.get(ua), k.get(ua)),
+            (
+                "NormGuard",
+                ua,
+                ng.get(ua, {}).get("text", ""),
+                b_ng.get(ua),
+                k_ng.get(ua),
+            ),
+        ):
             md.append(f"| {name} | {fmt(bs)} | {fmt(kz)} | {short(txt, 40)} |")
         md.append("")
         shown += 1
@@ -66,32 +89,57 @@ def fmt(x):
 
 def section_kgw_length(gen_tag, md):
     md.append("## 2. KGW on clean watermarked text: detection vs length\n")
-    md.append("| dataset | words (detected) | words (missed) | TPR | example missed text (z) |\n|---|---|---|---|---|")
+    md.append(
+        "| dataset | words (detected) | words (missed) | TPR | example missed text (z) |\n|---|---|---|---|---|"
+    )
     for ds in ("vi_short", "en_short", "vi_long", "en_long"):
         rows, k = texts(gen_tag, ds), load_scores(gen_tag, ds, "wm_KGW")
-        pos = [(r, k[u]) for u, r in rows.items() if r["split"] == "test" and r["watermark"] == "KGW"
-               and r["attack"] == "none" and u in k]
+        pos = [
+            (r, k[u])
+            for u, r in rows.items()
+            if r["split"] == "test"
+            and r["watermark"] == "KGW"
+            and r["attack"] == "none"
+            and u in k
+        ]
         if not pos:
             continue
         det = [len(r["text"].split()) for r, z in pos if z > 4]
         miss = [(r, z) for r, z in pos if z <= 4]
         ex = min(miss, key=lambda p: len(p[0]["text"].split())) if miss else None
-        md.append(f"| {ds} | {np.mean(det) if det else 0:.0f} | {np.mean([len(r['text'].split()) for r, _ in miss]) if miss else 0:.0f}"
-                  f" | {len(det) / len(pos):.2f} | {short(ex[0]['text'], 25) + f' ({ex[1]:.1f})' if ex else '-'} |")
+        md.append(
+            f"| {ds} | {np.mean(det) if det else 0:.0f} | {np.mean([len(r['text'].split()) for r, _ in miss]) if miss else 0:.0f}"
+            f" | {len(det) / len(pos):.2f} | {short(ex[0]['text'], 25) + f' ({ex[1]:.1f})' if ex else '-'} |"
+        )
     md.append("")
 
 
 def section_errors(gen_tag, md, detector, defense):
-    md.append(f"## 3. Errors of `{detector}` [{defense}] (threshold: Youden on clean dev)\n")
+    md.append(
+        f"## 3. Errors of `{detector}` [{defense}] (threshold: Youden on clean dev)\n"
+    )
     allerr = []
     for ds in ("vi_short", "vi_long", "en_short", "en_long"):
         s = load_scores(gen_tag, ds, detector, defense)
         if not s:
             continue
         rows = texts(gen_tag, ds, defense)
-        df = pd.DataFrame([dict(uid=u, split=r["split"], label=r["label"], attack=r["attack"], wm=r["watermark"],
-                                words=len(r["text"].split()), text=r["text"], s=s[u])
-                           for u, r in rows.items() if u in s])
+        df = pd.DataFrame(
+            [
+                dict(
+                    uid=u,
+                    split=r["split"],
+                    label=r["label"],
+                    attack=r["attack"],
+                    wm=r["watermark"],
+                    words=len(r["text"].split()),
+                    text=r["text"],
+                    s=s[u],
+                )
+                for u, r in rows.items()
+                if u in s
+            ]
+        )
         dev = df[(df.split == "dev") & (df.attack == "none")]
         thr = youden_threshold((dev.label == "machine").astype(int), dev.s)
         test = df[df.split == "test"].copy()
@@ -103,22 +151,38 @@ def section_errors(gen_tag, md, detector, defense):
         md.append("(no scores)\n")
         return
     t = pd.concat(allerr)
-    tab = t.groupby(["dataset", "label", "attack"]).err.mean().unstack("attack").round(2)
+    tab = (
+        t.groupby(["dataset", "label", "attack"]).err.mean().unstack("attack").round(2)
+    )
     md.append("Error rate by dataset / true label / attack:\n")
     md.append(tab.to_markdown())
     md.append("")
-    t["len_bin"] = pd.cut(t.words, [0, 25, 50, 100, 1000], labels=["<=25", "26-50", "51-100", ">100"])
+    t["len_bin"] = pd.cut(
+        t.words, [0, 25, 50, 100, 1000], labels=["<=25", "26-50", "51-100", ">100"]
+    )
     md.append("Error rate by length (all datasets, all attacks):\n")
-    md.append(t.groupby(["len_bin", "label"], observed=True).err.mean().unstack().round(3).to_markdown())
+    md.append(
+        t.groupby(["len_bin", "label"], observed=True)
+        .err.mean()
+        .unstack()
+        .round(3)
+        .to_markdown()
+    )
     md.append("")
-    for name, q in (("False positives (human -> machine)", (t.label == "human") & t.err),
-                    ("False negatives (machine -> human)", (t.label == "machine") & t.err)):
+    for name, q in (
+        ("False positives (human -> machine)", (t.label == "human") & t.err),
+        ("False negatives (machine -> human)", (t.label == "machine") & t.err),
+    ):
         e = t[q].copy()
         e["conf"] = (e.s - 0.5).abs()
-        md.append(f"**{name}**: {len(e)} of {int((t.label == ('human' if 'positives' in name else 'machine')).sum())}\n")
+        md.append(
+            f"**{name}**: {len(e)} of {int((t.label == ('human' if 'positives' in name else 'machine')).sum())}\n"
+        )
         md.append("| dataset | attack | wm | score | text |\n|---|---|---|---|---|")
         for _, r in e.sort_values("conf", ascending=False).head(6).iterrows():
-            md.append(f"| {r.dataset} | {r.attack} | {r.wm} | {r.s:.2f} | {short(r.text, 35)} |")
+            md.append(
+                f"| {r.dataset} | {r.attack} | {r.wm} | {r.s:.2f} | {short(r.text, 35)} |"
+            )
         md.append("")
 
 
@@ -128,7 +192,11 @@ def section_restoration(gen_tag, md, ds="vi_short", n=6):
     tot = wrong = 0
     examples = []
     for u, r in rows.items():
-        if r["split"] != "test" or r["label"] != "human" or r["attack"] != "diacritic_removal":
+        if (
+            r["split"] != "test"
+            or r["label"] != "human"
+            or r["attack"] != "diacritic_removal"
+        ):
             continue
         orig = rows.get(u.rsplit("|", 1)[0] + "|none")
         rest = ng.get(u)
@@ -143,9 +211,11 @@ def section_restoration(gen_tag, md, ds="vi_short", n=6):
                 wrong += 1
                 if len(examples) < 40:
                     examples.append((x, y))
-    md.append(f"Word accuracy of restoration: {1 - wrong / max(tot, 1):.3f} ({wrong} wrong of {tot})\n")
+    md.append(
+        f"Word accuracy of restoration: {1 - wrong / max(tot, 1):.3f} ({wrong} wrong of {tot})\n"
+    )
     md.append("| original | restored |\n|---|---|")
-    for x, y in examples[:n * 2:2]:
+    for x, y in examples[: n * 2 : 2]:
         md.append(f"| {x} | {y} |")
     md.append("")
 
