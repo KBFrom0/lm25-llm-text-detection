@@ -17,7 +17,7 @@ from transformers import AutoModelForTokenClassification, AutoTokenizer
 
 from src.attacks.attacks import remove_diacritics_word
 
-INVISIBLE = re.compile("[​‌‍⁠﻿­᠎]")
+INVISIBLE = re.compile("[\u200b‌‍⁠﻿­᠎]")
 
 # Cyrillic / Greek confusables -> Latin (superset of the attack's map, as a real defender would not know it)
 CONFUSABLES = {

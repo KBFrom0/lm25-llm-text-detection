@@ -5,7 +5,6 @@ Usage: python scripts/check_generation.py --model Qwen/Qwen2.5-0.5B-Instruct [--
 
 import argparse
 import sys
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

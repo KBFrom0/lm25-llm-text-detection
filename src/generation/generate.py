@@ -36,9 +36,9 @@ from src.utils import (
 DATASETS = ["vi_short", "vi_long", "en_short", "en_long"]
 
 # a "Title: ..." line is dropped entirely; a "Summary: <content>" label is dropped but its content kept
-_TITLE_LINE = re.compile(r"^\s*[#*]*\s*(tiêu đề|title)\s*[:：].*?(\n|$)", re.I)
+_TITLE_LINE = re.compile(r"^\s*[#*]*\s*(tiêu đề|title)\s*[:：].*?(\n|$)", re.IGNORECASE)
 _LABEL = re.compile(
-    r"^\s*[#*]*\s*(tóm tắt|summary|bài báo|nội dung|quote)\s*[:：]\s*[*]*", re.I
+    r"^\s*[#*]*\s*(tóm tắt|summary|bài báo|nội dung|quote)\s*[:：]\s*[*]*", re.IGNORECASE
 )
 
 
@@ -54,12 +54,12 @@ def clean_generation(text: str, max_words: int) -> str:
         body
         if len(body.split()) >= 5
         else re.sub(
-            r"^\s*[#*]*\s*(tiêu đề|title)\s*[:：]\s*", "", text.strip(), flags=re.I
+            r"^\s*[#*]*\s*(tiêu đề|title)\s*[:：]\s*", "", text.strip(), flags=re.IGNORECASE
         )
     )
     text = _LABEL.sub("", text.strip(), count=1)
     text = re.sub(r"[*#`]+", "", text)  # markdown emphasis / headings
-    text = re.sub(r"^\s*[-•]\s+", "", text, flags=re.M)
+    text = re.sub(r"^\s*[-•]\s+", "", text, flags=re.MULTILINE)
     text = re.sub(r"\s+", " ", text).strip().strip('"“”')
     return truncate_words(text, max_words)
 

@@ -16,10 +16,9 @@ import numpy as np
 import pandas as pd
 
 from src.detectors.common import load_scores
+from src.evaluation.figures import zs_name
 from src.evaluation.metrics import youden_threshold
 from src.utils import DATA, OUTPUTS, read_jsonl
-
-from src.evaluation.figures import zs_name
 
 BINO = zs_name("binoculars")
 

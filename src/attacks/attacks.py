@@ -47,7 +47,7 @@ def homoglyph(
     )
 
 
-ZERO_WIDTH = ["​", "‌", "‍", "⁠"]
+ZERO_WIDTH = ["\u200b", "‌", "‍", "⁠"]
 
 
 def zero_width(

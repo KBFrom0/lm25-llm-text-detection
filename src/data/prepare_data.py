@@ -44,7 +44,7 @@ OOD_MAX = CONFIG[
 # ---------------------------------------------------------------- cleaning
 def clean_text(text: str) -> str:
     text = unicodedata.normalize("NFC", text)
-    text = text.replace("​", "").replace("\xa0", " ")
+    text = text.replace("\u200b", "").replace("\xa0", " ")
     return re.sub(r"\s+", " ", text).strip()
 
 

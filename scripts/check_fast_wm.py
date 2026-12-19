@@ -18,10 +18,10 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from transformers import LogitsProcessorList  # noqa: E402
+from transformers import LogitsProcessorList
 
-from src import fast_watermark  # noqa: E402
-from src.utils import load_watermark, set_seed  # noqa: E402
+from src import fast_watermark
+from src.utils import load_watermark, set_seed
 
 ALGOS = ["KGW", "EWD", "SWEET", "Unbiased"]
 
@@ -71,6 +71,7 @@ def build(args):
         enc["attention_mask"] = torch.ones_like(enc["input_ids"])
         return model, tok, enc
     from transformers import AutoModelForCausalLM, AutoTokenizer
+
     from src.generation.generate import build_inputs
 
     tok = AutoTokenizer.from_pretrained(args.model, padding_side="left")
